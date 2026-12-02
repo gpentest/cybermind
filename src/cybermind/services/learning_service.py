@@ -158,9 +158,9 @@ class LearningService:
 
     def _select(self, s: Session, cfg: dict, n: int, now: dt.datetime) -> list[str]:
         day = now.date()
-        rows = s.execute(select(Question.id, Question.category_code, Question.level)
+        rows = s.execute(select(Question.id, Question.category_code, Question.level, Question.subcategory_id)
                          .where(Question.status == "active")).all()
-        candidates = [Candidate(r[0], r[1], r[2]) for r in rows]
+        candidates = [Candidate(r[0], r[1], r[2], str(r[3])) for r in rows]
         states = {r.question_id: _state_from_row(r) for r in s.scalars(
             select(ReviewSchedule).where(ReviewSchedule.user_id == USER_ID))}
         answered_today = set(s.scalars(select(Attempt.question_id).where(Attempt.user_id == USER_ID, Attempt.day == day)))

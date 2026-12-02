@@ -1,0 +1,679 @@
+{
+  "domain": "network",
+  "questions": [
+    {
+      "id": "net-1-01", "subdomain": "Modèle OSI", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "À quelle couche du modèle OSI se situe le protocole IP ?",
+      "choices": [
+        {"text": "Couche 3 — Réseau", "correct": true, "why": "IP assure l'adressage logique et le routage entre réseaux."},
+        {"text": "Couche 2 — Liaison de données", "why": "C'est la couche d'Ethernet et des adresses MAC."},
+        {"text": "Couche 4 — Transport", "why": "C'est la couche de TCP et UDP."},
+        {"text": "Couche 7 — Application", "why": "C'est la couche de HTTP, DNS, SSH…"}
+      ],
+      "expected": "Couche 3 (Réseau).",
+      "explanation": "OSI : 1 Physique (signaux), 2 Liaison (trames, MAC, switch), 3 Réseau (paquets, IP, routeur), 4 Transport (segments, ports, TCP/UDP), 5 Session, 6 Présentation, 7 Application. En pratique, on raisonne surtout avec le modèle TCP/IP à 4 couches, mais le vocabulaire OSI (« problème de couche 2 ») est universel.",
+      "example": "Un switch travaille en couche 2 (adresses MAC), un routeur en couche 3 (adresses IP), un pare-feu applicatif en couche 7.",
+      "command": "ip addr     # couche 3\nip link     # couche 2",
+      "pitfall": "Dire qu'un problème est « réseau » sans préciser la couche : le diagnostic commence par localiser la couche en défaut.",
+      "followup": "À quelle couche se situe le protocole ARP, et pourquoi est-ce discuté ?",
+      "skills": ["Modèle OSI"], "sources": ["ISO/IEC 7498-1"]
+    },
+    {
+      "id": "net-1-02", "subdomain": "IPv4", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Qu'est-ce qu'une adresse IP ?",
+      "choices": [
+        {"text": "Un identifiant logique d'une interface réseau, qui permet de l'atteindre à travers des réseaux routés", "correct": true, "why": "Adresse de couche 3, hiérarchique (réseau + hôte)."},
+        {"text": "Le numéro de série de la carte réseau", "why": "C'est plutôt l'adresse MAC (couche 2), fixée par le fabricant."},
+        {"text": "Le nom de domaine d'un site", "why": "Le nom est traduit en adresse IP par le DNS."},
+        {"text": "Le mot de passe du Wi-Fi", "why": "Sans rapport."}
+      ],
+      "expected": "Adresse logique de couche 3 associée à une interface, composée d'une partie réseau et d'une partie hôte.",
+      "explanation": "Une adresse IPv4 fait 32 bits (4 octets en notation décimale pointée). Le masque indique quelle partie désigne le réseau. Une même machine peut avoir plusieurs adresses (une par interface, voire plusieurs par interface).",
+      "example": "192.168.1.25/24 : réseau 192.168.1.0, hôte n°25.",
+      "command": "ip -4 addr show\nip route",
+      "pitfall": "Confondre adresse privée (RFC 1918) et adresse publique vue sur Internet après NAT.",
+      "followup": "Quelles sont les trois plages d'adresses privées IPv4 ?",
+      "skills": ["IPv4"], "sources": ["RFC 791"]
+    },
+    {
+      "id": "net-1-03", "subdomain": "TCP et UDP", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la principale différence entre TCP et UDP ?",
+      "choices": [
+        {"text": "TCP établit une connexion et garantit l'ordre et la livraison ; UDP envoie des datagrammes sans garantie", "correct": true, "why": "TCP est fiable et orienté connexion ; UDP est léger, sans connexion."},
+        {"text": "TCP est pour Internet, UDP pour le réseau local", "why": "Les deux sont utilisés partout."},
+        {"text": "UDP est chiffré, TCP non", "why": "Aucun des deux n'est chiffré en soi (TLS, DTLS, QUIC s'en chargent)."},
+        {"text": "TCP utilise des adresses MAC, UDP des adresses IP", "why": "Les deux sont au-dessus d'IP et utilisent des ports."}
+      ],
+      "expected": "TCP : fiable, ordonné, orienté connexion (poignée de main, accusés de réception, retransmission). UDP : sans connexion, sans garantie, faible latence.",
+      "explanation": "TCP convient quand chaque octet compte (web, SSH, mail). UDP convient quand la latence compte plus que la perte occasionnelle (voix, vidéo temps réel, DNS, jeux) ou quand l'application gère elle-même la fiabilité (QUIC/HTTP3).",
+      "example": "DNS utilise UDP/53 pour les requêtes courtes et TCP/53 pour les grosses réponses et les transferts de zone.",
+      "command": "ss -tuln   # sockets TCP (t) et UDP (u) en écoute",
+      "pitfall": "Penser qu'UDP est « moins sûr » au sens sécurité : il est surtout moins fiable.",
+      "followup": "Pourquoi HTTP/3 (QUIC) est-il construit sur UDP ?",
+      "skills": ["TCP", "UDP"], "sources": ["RFC 9293", "RFC 768"]
+    },
+    {
+      "id": "net-1-04", "subdomain": "DNS", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "À quoi sert un serveur DNS ?",
+      "choices": [
+        {"text": "À traduire des noms de domaine (www.exemple.fr) en adresses IP, et inversement", "correct": true, "why": "C'est la résolution de noms."},
+        {"text": "À attribuer automatiquement des adresses IP", "why": "C'est le rôle de DHCP."},
+        {"text": "À chiffrer les communications", "why": "C'est TLS."},
+        {"text": "À relier deux réseaux", "why": "C'est le rôle d'un routeur."}
+      ],
+      "expected": "Résolution de noms : nom → adresse IP (enregistrements A/AAAA) et autres informations (MX, CNAME, TXT…).",
+      "explanation": "Le DNS est une base distribuée et hiérarchique : racine → TLD (.fr) → domaine (exemple.fr). Le résolveur de ton poste interroge un résolveur récursif (box, entreprise, 1.1.1.1) qui interroge les serveurs faisant autorité et met en cache selon le TTL.",
+      "example": "dig www.exemple.fr A +short → 93.184.215.14",
+      "command": "dig exemple.fr A\nresolvectl status\nresolvectl query exemple.fr",
+      "pitfall": "Oublier le cache : une modification DNS n'est visible qu'après expiration du TTL.",
+      "followup": "Quelle différence entre un serveur DNS récursif et un serveur faisant autorité ?",
+      "skills": ["DNS"], "sources": ["RFC 1034", "RFC 1035"]
+    },
+    {
+      "id": "net-1-05", "subdomain": "Ethernet et MAC", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Combien de bits compte une adresse MAC Ethernet ?",
+      "choices": [
+        {"text": "48 bits", "correct": true, "why": "6 octets notés en hexadécimal, ex. 3c:52:82:1a:2b:3c."},
+        {"text": "32 bits", "why": "C'est la taille d'une adresse IPv4."},
+        {"text": "128 bits", "why": "C'est la taille d'une adresse IPv6."},
+        {"text": "64 bits", "why": "C'est la taille d'un identifiant d'interface IPv6 (EUI-64)."}
+      ],
+      "expected": "48 bits (6 octets).",
+      "explanation": "Les 24 premiers bits identifient en général le fabricant (OUI). Le bit « localement administré » indique une adresse générée (ex. MAC aléatoires du Wi-Fi pour la vie privée). Une adresse MAC n'est significative que sur le segment local : elle ne traverse pas les routeurs.",
+      "example": "ip link → link/ether 3c:52:82:1a:2b:3c",
+      "command": "ip link show\nip neigh   # table ARP : correspondances IP ↔ MAC",
+      "pitfall": "Croire qu'un serveur distant sur Internet voit ton adresse MAC.",
+      "followup": "Quel protocole relie une adresse IPv4 à une adresse MAC ?",
+      "skills": ["Ethernet", "MAC"], "sources": ["IEEE 802.3"]
+    },
+    {
+      "id": "net-1-06", "subdomain": "Routing", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le rôle de la passerelle par défaut d'un ordinateur ?",
+      "choices": [
+        {"text": "C'est le routeur auquel l'ordinateur envoie tous les paquets destinés à des réseaux qu'il ne connaît pas", "correct": true, "why": "Route 0.0.0.0/0."},
+        {"text": "C'est le serveur DNS principal", "why": "Le DNS est configuré séparément (même si la box joue souvent les deux rôles)."},
+        {"text": "C'est le switch auquel le câble est branché", "why": "Le switch ne route pas (en couche 2)."},
+        {"text": "C'est l'adresse de broadcast", "why": "Sans rapport."}
+      ],
+      "expected": "Le routeur de sortie pour toute destination hors du réseau local (route par défaut 0.0.0.0/0).",
+      "explanation": "Pour chaque paquet, l'hôte regarde si la destination est dans son réseau local (masque). Si oui, il l'envoie directement (ARP) ; sinon, il l'envoie à la passerelle. Sans passerelle correcte, le réseau local fonctionne mais pas Internet.",
+      "example": "default via 192.168.1.1 dev wlp2s0",
+      "command": "ip route\nip route get 8.8.8.8",
+      "pitfall": "Configurer une passerelle qui n'est pas dans le même sous-réseau que l'hôte.",
+      "followup": "Que se passe-t-il si deux routes par défaut existent ?",
+      "skills": ["Routage"], "sources": ["man 8 ip-route"]
+    },
+    {
+      "id": "net-1-07", "subdomain": "IPv4", "level": 1, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Quelles plages sont des adresses IPv4 privées (RFC 1918) ?",
+      "choices": [
+        {"text": "10.0.0.0/8", "correct": true, "why": "Plage privée de classe A."},
+        {"text": "172.16.0.0/12", "correct": true, "why": "172.16.0.0 à 172.31.255.255."},
+        {"text": "192.168.0.0/16", "correct": true, "why": "La plus courante à la maison."},
+        {"text": "169.254.0.0/16", "why": "C'est la plage link-local (APIPA), attribuée quand DHCP échoue."},
+        {"text": "8.8.8.0/24", "why": "Adresses publiques (Google DNS)."}
+      ],
+      "expected": "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.",
+      "explanation": "Les adresses privées ne sont pas routées sur Internet : on utilise le NAT pour sortir. Une adresse 169.254.x.x sur un poste signale en général un échec DHCP. 100.64.0.0/10 est réservée au CGNAT des opérateurs.",
+      "example": "Une box attribue 192.168.1.0/24 ; l'opérateur te donne une seule IP publique.",
+      "command": "ip -4 addr | grep inet\ncurl -s https://ifconfig.me   # IP publique vue d'Internet",
+      "pitfall": "Écrire 172.16.0.0/16 au lieu de /12 et oublier 172.17 à 172.31 (Docker utilise 172.17.0.0/16).",
+      "followup": "Pourquoi un poste prend-il une adresse en 169.254.x.x ?",
+      "skills": ["IPv4", "Adressage privé"], "sources": ["RFC 1918", "RFC 3927"]
+    },
+    {
+      "id": "net-2-01", "subdomain": "DHCP", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Dans quel ordre se déroulent les échanges DHCP pour obtenir une adresse ?",
+      "choices": [
+        {"text": "Discover → Offer → Request → Acknowledge (DORA)", "correct": true, "why": "Le client cherche, le serveur propose, le client demande, le serveur confirme."},
+        {"text": "Request → Offer → Discover → Acknowledge", "why": "Le client ne connaît pas encore de serveur : il commence par Discover."},
+        {"text": "Offer → Discover → Acknowledge → Request", "why": "Ordre incorrect."},
+        {"text": "Discover → Acknowledge", "why": "Il manque l'offre et la demande."}
+      ],
+      "expected": "DORA : Discover, Offer, Request, Ack.",
+      "explanation": "Discover est envoyé en broadcast (UDP 68 → 67) car le client n'a pas d'adresse. Le serveur fournit l'adresse, le masque, la passerelle, les DNS et la durée du bail. Entre VLAN, un relais DHCP (ip helper-address) transmet les broadcasts au serveur.",
+      "example": "Si les clients d'un nouveau VLAN n'obtiennent pas d'adresse, on vérifie le relais DHCP sur la passerelle du VLAN.",
+      "command": "sudo dhclient -v eth0   # ou : journalctl -u systemd-networkd\nsudo tcpdump -ni eth0 port 67 or port 68",
+      "pitfall": "Oublier le relais DHCP quand le serveur est dans un autre VLAN.",
+      "followup": "Quel est le risque d'un serveur DHCP non autorisé (rogue) et comment s'en protéger (DHCP snooping) ?",
+      "skills": ["DHCP"], "sources": ["RFC 2131"]
+    },
+    {
+      "id": "net-2-02", "subdomain": "Troubleshooting réseau", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande Linux affiche les interfaces réseau et leurs adresses IP ?",
+      "accept": ["^ip\\s+(-\\w+\\s+)*a(ddr(ess)?)?(\\s+show)?", "^ip\\s+-br\\s+a", "^ifconfig"],
+      "expected": "ip addr (ou ip a, ip -br a)",
+      "explanation": "La suite iproute2 (ip) remplace ifconfig/route/arp (net-tools, obsolètes et non installés par défaut). ip -br a donne une vue compacte : interface, état, adresses.",
+      "example": "$ ip -br a\nlo        UNKNOWN 127.0.0.1/8 ::1/128\nenp3s0    UP      192.168.1.20/24 fe80::…/64",
+      "command": "ip -br a\nip -br link\nip route",
+      "pitfall": "Utiliser ifconfig qui n'affiche pas toujours les adresses secondaires.",
+      "followup": "Que signifie l'état DOWN sur une interface et comment la monter ?",
+      "skills": ["ip", "Configuration réseau"], "sources": ["man 8 ip-address"]
+    },
+    {
+      "id": "net-2-03", "subdomain": "ICMP", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Un ping vers un serveur échoue mais le site web de ce serveur s'affiche. Quelle est l'explication la plus probable ?",
+      "choices": [
+        {"text": "ICMP (ping) est filtré par un pare-feu, alors que TCP/443 est autorisé", "correct": true, "why": "Le filtrage d'ICMP echo est courant."},
+        {"text": "Le serveur est éteint", "why": "Le site ne s'afficherait pas."},
+        {"text": "Le DNS est en panne", "why": "Le site s'affiche, donc le nom est résolu."},
+        {"text": "Le câble réseau est défectueux", "why": "Aucune communication ne passerait."}
+      ],
+      "expected": "ICMP filtré : un ping qui échoue ne prouve pas qu'un hôte est injoignable.",
+      "explanation": "ping utilise ICMP echo request/reply. Beaucoup de pare-feux et de fournisseurs cloud le bloquent. Pour tester un service, on teste son port : nc -vz hôte 443, curl -I https://hôte. Bloquer tout ICMP est cependant une mauvaise pratique (Path MTU Discovery a besoin d'ICMP « fragmentation needed »).",
+      "example": "Sur Azure, les VM bloquent souvent le ping par défaut alors que le service répond.",
+      "command": "ping -c 3 hôte\nnc -vz hôte 443\ncurl -I https://hôte",
+      "pitfall": "Conclure « serveur down » sur la seule base d'un ping.",
+      "followup": "Pourquoi bloquer tout ICMP peut-il casser des connexions TCP (PMTUD) ?",
+      "skills": ["ICMP", "Diagnostic"], "sources": ["RFC 792", "RFC 1191"]
+    },
+    {
+      "id": "net-2-04", "subdomain": "ARP", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "À quoi sert le protocole ARP ?",
+      "choices": [
+        {"text": "À trouver l'adresse MAC correspondant à une adresse IPv4 du réseau local", "correct": true, "why": "« Qui a 192.168.1.1 ? Dites-le à 192.168.1.20 »."},
+        {"text": "À trouver l'adresse IP d'un nom de domaine", "why": "C'est DNS."},
+        {"text": "À attribuer une adresse IP", "why": "C'est DHCP."},
+        {"text": "À router les paquets entre réseaux", "why": "C'est le rôle des routeurs et des protocoles de routage."}
+      ],
+      "expected": "Résolution IPv4 → MAC sur le segment local (en IPv6 : NDP).",
+      "explanation": "Pour envoyer une trame Ethernet, il faut la MAC de destination : celle de l'hôte si local, sinon celle de la passerelle. ARP diffuse une requête (broadcast) ; la réponse est mise en cache. ARP n'a aucune authentification : d'où l'empoisonnement ARP (attaque de l'homme du milieu).",
+      "example": "ip neigh → 192.168.1.1 dev wlp2s0 lladdr a4:91:b1:… REACHABLE",
+      "command": "ip neigh\nsudo arping -I eth0 192.168.1.1",
+      "pitfall": "Oublier qu'ARP ne traverse pas les routeurs : on n'obtient jamais la MAC d'un hôte distant.",
+      "followup": "Comment fonctionne une attaque d'ARP spoofing et quelle protection existe sur les switches (DAI) ?",
+      "skills": ["ARP"], "sources": ["RFC 826"]
+    },
+    {
+      "id": "net-2-05", "subdomain": "TCP et UDP", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le port par défaut de HTTPS ?",
+      "choices": [
+        {"text": "443/TCP", "correct": true, "why": "HTTPS = HTTP sur TLS, port 443."},
+        {"text": "80/TCP", "why": "C'est HTTP en clair."},
+        {"text": "22/TCP", "why": "C'est SSH."},
+        {"text": "53/UDP", "why": "C'est DNS."}
+      ],
+      "expected": "443/TCP (et 443/UDP pour HTTP/3).",
+      "explanation": "Ports à connaître : 20/21 FTP, 22 SSH, 23 Telnet, 25 SMTP, 53 DNS, 67/68 DHCP, 80 HTTP, 123 NTP, 161 SNMP, 389 LDAP, 443 HTTPS, 445 SMB, 502 Modbus, 636 LDAPS, 3306 MySQL, 3389 RDP, 5432 PostgreSQL.",
+      "example": "/etc/services liste les correspondances port ↔ service.",
+      "command": "grep -w 443 /etc/services\nss -tln",
+      "pitfall": "Croire qu'un service tourne forcément sur son port standard (et qu'un port non standard le cache).",
+      "followup": "Quels ports utilise SMB et pourquoi ne doit-il jamais être exposé sur Internet ?",
+      "skills": ["Ports"], "sources": ["IANA Service Name and Transport Protocol Port Number Registry"]
+    },
+    {
+      "id": "net-2-06", "subdomain": "Troubleshooting réseau", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande Linux affiche le chemin (les routeurs successifs) emprunté pour atteindre 1.1.1.1 ?",
+      "accept": ["^(sudo\\s+)?traceroute(\\s+-\\w+)*\\s+1\\.1\\.1\\.1", "^(sudo\\s+)?tracepath\\s+1\\.1\\.1\\.1", "^(sudo\\s+)?mtr(\\s+-\\w+)*\\s+1\\.1\\.1\\.1"],
+      "expected": "traceroute 1.1.1.1 (ou tracepath, mtr)",
+      "explanation": "traceroute envoie des paquets avec un TTL croissant ; chaque routeur qui décrémente le TTL à 0 renvoie un ICMP « time exceeded », révélant son adresse. Des « * * * » signifient que ce saut ne répond pas (filtrage), pas forcément une panne. mtr combine ping et traceroute en continu.",
+      "example": "mtr -rwc 50 1.1.1.1 pour un rapport de pertes par saut.",
+      "command": "traceroute -n 1.1.1.1\nmtr -rwzc 50 1.1.1.1\ntraceroute -T -p 443 serveur   # en TCP",
+      "pitfall": "Conclure qu'un routeur intermédiaire perd des paquets alors qu'il limite seulement ses réponses ICMP.",
+      "followup": "Pourquoi utiliser traceroute -T (TCP) quand ICMP/UDP sont filtrés ?",
+      "skills": ["traceroute", "Diagnostic"], "sources": ["man 8 traceroute"]
+    },
+    {
+      "id": "net-2-07", "subdomain": "NAT et PAT", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Ta box permet à 10 appareils d'utiliser une seule adresse IP publique. Quel mécanisme est utilisé ?",
+      "choices": [
+        {"text": "Le PAT (NAT avec translation de ports, ou « NAT overload »)", "correct": true, "why": "La box distingue les connexions par les ports source."},
+        {"text": "Le DHCP", "why": "Le DHCP attribue les adresses privées, mais ne fait pas la traduction."},
+        {"text": "Le VLAN", "why": "Les VLAN segmentent le réseau local."},
+        {"text": "Le DNS", "why": "Sans rapport."}
+      ],
+      "expected": "PAT / NAPT : plusieurs adresses privées traduites vers une IP publique en distinguant les ports.",
+      "explanation": "La box maintient une table de traduction : (IP privée, port privé) ↔ (IP publique, port public). Les réponses sont renvoyées au bon appareil. Une connexion entrante non sollicitée ne correspond à aucune entrée : il faut une redirection de port (DNAT) pour exposer un service.",
+      "example": "192.168.1.20:51515 → 82.64.x.x:40001 → 93.184.215.14:443",
+      "command": "sudo conntrack -L   # table de suivi sur un routeur Linux\nsudo nft list ruleset | grep -i masquerade",
+      "pitfall": "Considérer le NAT comme un pare-feu : il n'en est pas un, même s'il bloque de fait l'entrant non sollicité.",
+      "followup": "Quelle différence entre SNAT, DNAT et masquerade ?",
+      "skills": ["NAT", "PAT"], "sources": ["RFC 3022"]
+    },
+    {
+      "id": "net-3-01", "subdomain": "Subnetting", "level": 3, "type": "network_calc", "format": "numeric",
+      "prompt": "Combien d'adresses d'hôtes utilisables comporte un sous-réseau /27 ?",
+      "accept": [30],
+      "expected": "30",
+      "explanation": "/27 → 32 − 27 = 5 bits d'hôte → 2^5 = 32 adresses, moins l'adresse réseau et le broadcast = 30 hôtes. Masque 255.255.255.224, blocs de 32 : .0, .32, .64, .96…",
+      "example": "192.168.10.64/27 : hôtes .65 à .94, broadcast .95.",
+      "command": "ipcalc 192.168.10.64/27",
+      "pitfall": "Oublier de soustraire les deux adresses réservées.",
+      "followup": "Combien de sous-réseaux /27 peut-on créer dans un /24 ?",
+      "skills": ["Subnetting"], "sources": ["RFC 950"]
+    },
+    {
+      "id": "net-3-02", "subdomain": "Subnetting", "level": 3, "type": "network_calc", "format": "numeric",
+      "prompt": "On découpe 192.168.0.0/24 en sous-réseaux /26. Combien de sous-réseaux obtient-on ?",
+      "accept": [4],
+      "expected": "4 sous-réseaux de 62 hôtes",
+      "explanation": "On emprunte 26 − 24 = 2 bits : 2^2 = 4 sous-réseaux : .0/26, .64/26, .128/26, .192/26, chacun de 64 adresses (62 hôtes).",
+      "example": "Utilisateurs .0/26, Serveurs .64/26, Wi-Fi .128/26, Invités .192/26.",
+      "command": "python3 -c \"import ipaddress; print(list(ipaddress.ip_network('192.168.0.0/24').subnets(new_prefix=26)))\"",
+      "pitfall": "Confondre nombre de sous-réseaux (2^bits empruntés) et nombre d'hôtes (2^bits restants − 2).",
+      "followup": "Et si l'on a besoin d'un réseau de 100 hôtes et de trois de 20 (VLSM) ?",
+      "skills": ["Subnetting", "VLSM"], "sources": ["RFC 950"]
+    },
+    {
+      "id": "net-3-03", "subdomain": "VLAN", "level": 3, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre un port d'accès (access) et un port trunk sur un switch ?",
+      "choices": [
+        {"text": "Un port access transporte un seul VLAN sans étiquette ; un trunk transporte plusieurs VLAN étiquetés (802.1Q)", "correct": true, "why": "Définition exacte."},
+        {"text": "Un trunk est plus rapide qu'un port access", "why": "La vitesse ne dépend pas du mode."},
+        {"text": "Un port access sert aux routeurs, un trunk aux PC", "why": "Généralement c'est l'inverse : PC en access, liaisons switch-switch/routeur en trunk."},
+        {"text": "Un trunk chiffre le trafic", "why": "802.1Q n'apporte aucun chiffrement."}
+      ],
+      "expected": "Access = 1 VLAN non étiqueté (poste) ; trunk = plusieurs VLAN étiquetés 802.1Q (liaison entre équipements), avec un éventuel VLAN natif non étiqueté.",
+      "explanation": "802.1Q insère une étiquette de 4 octets (dont un VLAN ID sur 12 bits : 1–4094). Un trunk doit autoriser explicitement les VLAN nécessaires. Le VLAN natif non étiqueté doit être cohérent aux deux extrémités, sinon fuite de trafic entre VLAN.",
+      "example": "interface Gi0/1\n switchport mode access\n switchport access vlan 20",
+      "command": "show interfaces trunk\nshow vlan brief",
+      "pitfall": "Laisser tous les VLAN autorisés sur un trunk et utiliser le VLAN 1 comme VLAN natif (risque de VLAN hopping).",
+      "followup": "Qu'est-ce que l'attaque par double étiquetage (double tagging) ?",
+      "skills": ["VLAN", "Trunk", "Switching"], "sources": ["IEEE 802.1Q"]
+    },
+    {
+      "id": "net-3-04", "subdomain": "Wireshark", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Dans Wireshark, tu observes cet échange. Que s'est-il passé ?",
+      "context": "No.  Source         Destination    Protocol Info\n1    10.0.0.5       10.0.0.80      TCP      51022 → 8080 [SYN] Seq=0\n2    10.0.0.80      10.0.0.5       TCP      8080 → 51022 [RST, ACK] Seq=1 Ack=1",
+      "choices": [
+        {"text": "Le serveur est joignable mais aucun service n'écoute sur le port 8080 (connexion refusée)", "correct": true, "why": "Un RST en réponse au SYN = port fermé."},
+        {"text": "Un pare-feu bloque silencieusement le port", "why": "Un DROP ne renverrait rien : on verrait des SYN retransmis."},
+        {"text": "La connexion a été établie puis fermée normalement", "why": "Il n'y a pas eu de SYN-ACK ni de FIN."},
+        {"text": "Problème DNS", "why": "Les adresses IP sont déjà utilisées."}
+      ],
+      "expected": "Port fermé : l'hôte répond RST au SYN (« connection refused »).",
+      "explanation": "Poignée de main TCP : SYN → SYN-ACK → ACK. Un RST immédiat indique qu'aucune socket n'écoute (ou un REJECT avec tcp-reset). Des SYN sans réponse indiquent un DROP ou un hôte injoignable. Ces signatures orientent vers le service ou vers le filtrage.",
+      "example": "curl: (7) Failed to connect to 10.0.0.80 port 8080: Connection refused",
+      "command": "sudo tcpdump -ni any 'tcp port 8080'\n# Filtre Wireshark : tcp.flags.reset == 1",
+      "pitfall": "Chercher un problème de pare-feu alors que le service applicatif est simplement arrêté.",
+      "followup": "Quel filtre Wireshark affiche uniquement les retransmissions TCP ?",
+      "skills": ["Wireshark", "TCP"], "sources": ["https://www.wireshark.org/docs/", "RFC 9293"]
+    },
+    {
+      "id": "net-3-05", "subdomain": "Configuration réseau Ubuntu", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Ce fichier Netplan est appliqué sur un serveur Ubuntu. Quel est le problème ?",
+      "context": "network:\n  version: 2\n  ethernets:\n    enp1s0:\n      dhcp4: false\n      addresses: [192.168.10.20/24]\n      routes:\n        - to: default\n          via: 192.168.20.1\n      nameservers:\n        addresses: [192.168.10.5]",
+      "choices": [
+        {"text": "La passerelle 192.168.20.1 n'est pas dans le sous-réseau 192.168.10.0/24 : elle est injoignable", "correct": true, "why": "Une passerelle doit être directement joignable sur le lien."},
+        {"text": "dhcp4: false est interdit avec une IP statique", "why": "C'est au contraire la bonne pratique."},
+        {"text": "Il manque la directive renderer", "why": "Elle est facultative (networkd par défaut sur serveur)."},
+        {"text": "Le serveur DNS doit être 8.8.8.8", "why": "Un DNS interne est parfaitement valide."}
+      ],
+      "expected": "Passerelle hors du sous-réseau : la route par défaut est inutilisable.",
+      "explanation": "L'hôte doit pouvoir joindre la passerelle par ARP sur son lien : elle doit appartenir au sous-réseau de l'interface (192.168.10.0/24 → 192.168.10.1 par exemple). Toujours appliquer avec netplan try, qui annule automatiquement si l'on perd la connexion.",
+      "example": "Correction : via: 192.168.10.1",
+      "command": "sudo netplan try\nip route\nresolvectl status",
+      "pitfall": "Utiliser netplan apply à distance sans netplan try : on peut se couper l'accès.",
+      "followup": "Que fait exactement netplan try ?",
+      "skills": ["Netplan", "IP statique"], "sources": ["https://netplan.readthedocs.io/"]
+    },
+    {
+      "id": "net-3-06", "subdomain": "DNS", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Tu exécutes « dig intranet.corp.local » et tu obtiens « status: NXDOMAIN ». Que signifie ce résultat ?",
+      "choices": [
+        {"text": "Le serveur DNS interrogé affirme que ce nom n'existe pas", "correct": true, "why": "NXDOMAIN = Non-Existent Domain."},
+        {"text": "Le serveur DNS ne répond pas", "why": "On aurait « connection timed out; no servers could be reached »."},
+        {"text": "Le nom existe mais n'a pas d'adresse IPv4", "why": "Ce serait NOERROR avec une section ANSWER vide (NODATA)."},
+        {"text": "Le serveur web est en panne", "why": "Le DNS ne teste pas le serveur web."}
+      ],
+      "expected": "NXDOMAIN : le nom n'existe pas selon le serveur interrogé.",
+      "explanation": "Vérifie quel serveur a répondu (ligne SERVER de dig) : un résolveur public ne connaît pas une zone interne. Codes utiles : NOERROR, NXDOMAIN, SERVFAIL (échec du résolveur, souvent DNSSEC ou serveur faisant autorité injoignable), REFUSED (récursion refusée).",
+      "example": "dig @10.0.0.53 intranet.corp.local → NOERROR ; dig @1.1.1.1 intranet.corp.local → NXDOMAIN : le poste utilise le mauvais DNS (VPN mal configuré).",
+      "command": "dig intranet.corp.local\ndig @10.0.0.53 intranet.corp.local +short\nresolvectl status",
+      "pitfall": "Le TLD .local est réservé au mDNS (RFC 6762) : l'utiliser pour un domaine interne crée des conflits.",
+      "followup": "Quelle différence entre NXDOMAIN et SERVFAIL ?",
+      "skills": ["DNS", "dig"], "sources": ["RFC 1035", "RFC 8020"]
+    },
+    {
+      "id": "net-3-07", "subdomain": "IPv6", "level": 3, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Quelles affirmations sur IPv6 sont exactes ?",
+      "choices": [
+        {"text": "Les adresses font 128 bits", "correct": true, "why": "Notées en 8 groupes de 16 bits hexadécimaux."},
+        {"text": "Il n'y a pas de broadcast ; on utilise le multicast", "correct": true, "why": "Le broadcast est supprimé."},
+        {"text": "NDP (ICMPv6) remplace ARP", "correct": true, "why": "Neighbor Solicitation / Advertisement."},
+        {"text": "Une interface n'a qu'une seule adresse IPv6", "why": "Elle a au moins une link-local fe80::/10 et souvent plusieurs globales."},
+        {"text": "Le NAT est indispensable en IPv6", "why": "L'espace d'adressage rend le NAT inutile dans la plupart des cas ; le filtrage reste nécessaire."}
+      ],
+      "expected": "128 bits ; pas de broadcast ; NDP remplace ARP.",
+      "explanation": "IPv6 introduit l'autoconfiguration (SLAAC) via les Router Advertisements, des adresses link-local obligatoires, et rend ICMPv6 indispensable (le bloquer casse le réseau). Un réseau local standard est un /64.",
+      "example": "2001:db8:acad:1::20/64 ; fe80::1 comme passerelle link-local.",
+      "command": "ip -6 addr\nip -6 route\nip -6 neigh",
+      "pitfall": "Filtrer tout ICMPv6 sur le pare-feu : NDP et Path MTU Discovery cessent de fonctionner.",
+      "followup": "Pourquoi un serveur exposé en IPv6 doit-il avoir un pare-feu IPv6 au même niveau qu'en IPv4 ?",
+      "skills": ["IPv6"], "sources": ["RFC 8200", "RFC 4861"]
+    },
+    {
+      "id": "net-3-08", "subdomain": "Nmap", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Dans ton laboratoire, nmap affiche « 22/tcp filtered ssh ». Que signifie « filtered » ?",
+      "choices": [
+        {"text": "Nmap n'a reçu aucune réponse (ou un ICMP unreachable) : un pare-feu bloque probablement le port", "correct": true, "why": "Impossible de déterminer si le port est ouvert ou fermé."},
+        {"text": "Le port est ouvert et SSH est chiffré", "why": "Ouvert = « open »."},
+        {"text": "Le port est fermé", "why": "Fermé = « closed » (réponse RST)."},
+        {"text": "SSH refuse les mots de passe", "why": "Nmap ne teste pas l'authentification ici."}
+      ],
+      "expected": "filtered : pas de réponse exploitable, filtrage probable.",
+      "explanation": "États nmap : open (SYN-ACK), closed (RST), filtered (rien ou ICMP admin-prohibited), unfiltered, open|filtered (UDP sans réponse). Ces nuances aident à cartographier les règles de pare-feu. À n'utiliser que sur des systèmes que tu es autorisé à tester.",
+      "example": "nmap -sS -p 22,80,443 192.168.56.10 (machine de lab)",
+      "command": "sudo nmap -sS -p- --reason 192.168.56.10\nsudo nmap -sU --top-ports 20 192.168.56.10",
+      "pitfall": "Scanner un réseau sans autorisation écrite : c'est illégal (article 323-1 du Code pénal en France).",
+      "followup": "Que montre l'option --reason ?",
+      "skills": ["Nmap", "Scanning"], "sources": ["https://nmap.org/book/man-port-scanning-basics.html"]
+    },
+    {
+      "id": "net-3-09", "subdomain": "Routing", "level": 3, "type": "network_calc", "format": "single",
+      "prompt": "Un routeur possède ces routes. Par où part un paquet destiné à 10.1.2.77 ?",
+      "context": "10.0.0.0/8      via 192.168.0.1\n10.1.0.0/16     via 192.168.0.2\n10.1.2.64/26    via 192.168.0.3\n0.0.0.0/0       via 192.168.0.254",
+      "choices": [
+        {"text": "via 192.168.0.3 (10.1.2.64/26 est la correspondance la plus spécifique)", "correct": true, "why": "Le plus long préfixe correspondant l'emporte ; .77 est dans .64–.127."},
+        {"text": "via 192.168.0.1", "why": "Correspond, mais /8 est moins spécifique."},
+        {"text": "via 192.168.0.2", "why": "Correspond, mais /16 est moins spécifique que /26."},
+        {"text": "via 192.168.0.254", "why": "La route par défaut n'est utilisée qu'en dernier recours."}
+      ],
+      "expected": "192.168.0.3 (longest prefix match).",
+      "explanation": "Les routeurs choisissent la route au préfixe le plus long qui contient la destination. 10.1.2.64/26 couvre 10.1.2.64 à 10.1.2.127, donc 10.1.2.77 y correspond. La distance administrative et la métrique ne départagent que des routes de même longueur.",
+      "example": "ip route get 10.1.2.77 montre la route choisie sous Linux.",
+      "command": "ip route get 10.1.2.77\nshow ip route 10.1.2.77",
+      "pitfall": "Choisir la première ligne de la table ou la route avec la meilleure métrique sans regarder le préfixe.",
+      "followup": "Où partirait 10.1.2.200 ?",
+      "skills": ["Routage", "Longest prefix match"], "sources": ["RFC 1812"]
+    },
+    {
+      "id": "net-4-01", "subdomain": "VLAN", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Deux VLAN (Utilisateurs VLAN 10 et Serveurs VLAN 20) ne communiquent plus entre eux. Quelles vérifications effectues-tu, dans quel ordre ?",
+      "rubric": [
+        {"label": "Configuration IP des hôtes (adresse, masque, passerelle)", "weight": 2, "any": ["passerelle", "gateway", "masque", "ip des postes", "configuration ip"]},
+        {"label": "Routage inter-VLAN : interfaces SVI / sous-interfaces UP", "weight": 3, "any": ["svi", "interface vlan", "sous-interface", "routage inter", "router on a stick", "ip routing", "couche 3"]},
+        {"label": "Trunk : VLAN autorisés, VLAN natif, état", "weight": 2, "any": ["trunk", "allowed", "autorise", "natif", "802\\.1q"]},
+        {"label": "VLAN existants et ports d'accès corrects", "weight": 1, "any": ["show vlan", "vlan existe", "port d'acces", "access vlan"]},
+        {"label": "ACL / pare-feu entre VLAN", "weight": 2, "any": ["acl", "pare-?feu", "firewall", "filtrage"]},
+        {"label": "Tests progressifs (ping passerelle, puis distant, ARP, traceroute)", "weight": 2, "any": ["ping", "traceroute", "arp", "progressi", "couche par couche"]}
+      ],
+      "min_words": 35,
+      "expected": "Procéder couche par couche : 1) l'hôte a-t-il la bonne IP/masque/passerelle (ping de sa passerelle) ? 2) VLAN existants et ports d'accès (show vlan brief) ; 3) trunks (show interfaces trunk : VLAN 10/20 autorisés, VLAN natif cohérent) ; 4) routage inter-VLAN : SVI up/up, ip routing activé, ou sous-interfaces du routeur ; 5) ACL ou pare-feu entre VLAN ; 6) traceroute et tables ARP pour localiser la rupture ; 7) changements récents.",
+      "explanation": "Deux VLAN sont deux réseaux IP distincts : leur communication exige un routage (switch L3, routeur ou pare-feu). Les causes classiques : SVI administrativement down, VLAN retiré d'un trunk, ACL ajoutée, passerelle mal configurée sur les postes.",
+      "example": "Un technicien a lancé « switchport trunk allowed vlan 30 » au lieu de « allowed vlan add 30 » : les VLAN 10 et 20 ont disparu du trunk.",
+      "command": "show vlan brief\nshow interfaces trunk\nshow ip interface brief | include Vlan\nshow access-lists",
+      "pitfall": "Oublier le mot-clé add dans switchport trunk allowed vlan.",
+      "followup": "Comment documenter et valider une modification de trunk pour éviter ce type d'incident ?",
+      "time": 300,
+      "skills": ["VLAN", "Routage inter-VLAN", "Diagnostic"], "sources": ["IEEE 802.1Q"]
+    },
+    {
+      "id": "net-4-02", "subdomain": "DNS", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Des utilisateurs signalent que « Internet ne marche pas », mais un ping vers 8.8.8.8 fonctionne. Comment confirmes-tu et localises-tu un problème DNS ?",
+      "rubric": [
+        {"label": "Constater : IP OK mais noms KO (ping/curl par nom vs par IP)", "weight": 2, "any": ["par nom", "par ip", "nom.*ip", "resolution"]},
+        {"label": "Identifier le résolveur configuré (resolvectl, resolv.conf)", "weight": 2, "any": ["resolvectl", "resolv\\.conf", "systemd-resolved", "serveur dns configure"]},
+        {"label": "Interroger différents serveurs avec dig @", "weight": 3, "any": ["dig @", "nslookup .* [0-9]", "comparer.*serveur", "autre serveur"]},
+        {"label": "Analyser le code de retour (SERVFAIL, timeout, NXDOMAIN)", "weight": 2, "any": ["servfail", "timeout", "nxdomain", "refused", "status"]},
+        {"label": "Vérifier le serveur DNS lui-même (service, forwarders, port 53 filtré)", "weight": 1, "any": ["port 53", "forwarder", "redirecteur", "service dns", "bind", "unbound", "pare-?feu"]}
+      ],
+      "min_words": 30,
+      "expected": "Comparer ping 8.8.8.8 et ping/curl par nom ; resolvectl status pour voir le DNS utilisé ; dig exemple.fr, puis dig @<dns interne> et dig @1.1.1.1 ; lire le statut (timeout = serveur injoignable/port 53 filtré ; SERVFAIL = problème de récursion/forwarders/DNSSEC) ; vérifier le service DNS (logs, forwarders) et les règles de pare-feu UDP/TCP 53.",
+      "explanation": "« Internet en panne » avec une connectivité IP fonctionnelle est très souvent un problème de résolution. dig @serveur permet d'isoler quel maillon échoue : poste, résolveur interne ou chaîne de forwarders.",
+      "example": "dig @10.0.0.53 exemple.fr → SERVFAIL ; dig @1.1.1.1 exemple.fr → OK : le résolveur interne ne joint plus ses forwarders.",
+      "command": "resolvectl status\ndig exemple.fr\ndig @10.0.0.53 exemple.fr\ndig @1.1.1.1 exemple.fr +trace",
+      "pitfall": "Modifier /etc/resolv.conf à la main alors qu'il est géré par systemd-resolved (écrasé au redémarrage).",
+      "followup": "Comment un problème de DNSSEC se manifeste-t-il (SERVFAIL avec +cd qui réussit) ?",
+      "time": 240,
+      "skills": ["DNS", "Diagnostic"], "sources": ["man 1 resolvectl", "man 1 dig"]
+    },
+    {
+      "id": "net-4-03", "subdomain": "STP", "level": 4, "type": "reasoning", "format": "single",
+      "prompt": "Un technicien branche un câble entre deux prises du même bureau, reliées au même switch d'accès. Le réseau du bâtiment s'effondre en quelques secondes. Quelle est la cause et la protection manquante ?",
+      "choices": [
+        {"text": "Une boucle de couche 2 provoque une tempête de broadcast ; STP/RSTP (avec BPDU Guard sur les ports d'accès) aurait dû la bloquer", "correct": true, "why": "Les trames de broadcast tournent indéfiniment (pas de TTL en couche 2)."},
+        {"text": "Un conflit d'adresse IP", "why": "Il ne paralyserait pas tout le bâtiment."},
+        {"text": "Une attaque DDoS externe", "why": "La cause est locale et immédiate."},
+        {"text": "Un câble défectueux", "why": "Un câble défectueux coupe un lien, il ne crée pas de tempête."}
+      ],
+      "expected": "Boucle de couche 2 → tempête de broadcast ; STP et BPDU Guard / storm-control.",
+      "explanation": "Ethernet n'a pas de TTL : une boucle fait circuler les broadcasts sans fin, saturant liens et CPU des switches, et rendant les tables MAC instables. STP (802.1D) / RSTP (802.1w) bloque les liens redondants. BPDU Guard désactive un port d'accès qui reçoit des BPDU ; storm-control limite les broadcasts.",
+      "example": "Logs : %SW_MATM-4-MACFLAP_NOTIF: Host 0011.2233.4455 is flapping between port Gi0/1 and port Gi0/2",
+      "command": "show spanning-tree summary\nspanning-tree portfast\nspanning-tree bpduguard enable\nstorm-control broadcast level 5",
+      "pitfall": "Désactiver STP « pour gagner du temps » au démarrage des postes au lieu d'utiliser PortFast.",
+      "followup": "Quel est le rôle du root bridge et pourquoi le choisir explicitement ?",
+      "skills": ["STP", "Switching"], "sources": ["IEEE 802.1D", "IEEE 802.1w"]
+    },
+    {
+      "id": "net-4-04", "subdomain": "ACL et Firewall", "level": 4, "type": "config_reading", "format": "single",
+      "prompt": "Cette ACL est appliquée en entrée sur l'interface du VLAN Invités (192.168.50.0/24). Que se passe-t-il pour un invité qui veut naviguer sur le web ?",
+      "context": "ip access-list extended GUESTS-IN\n 10 deny   ip 192.168.50.0 0.0.0.255 10.0.0.0 0.255.255.255\n 20 permit tcp 192.168.50.0 0.0.0.255 any eq 443\n 30 permit tcp 192.168.50.0 0.0.0.255 any eq 80",
+      "choices": [
+        {"text": "Il n'arrive à rien : le DNS (UDP 53) n'est pas autorisé et est bloqué par le deny implicite final", "correct": true, "why": "Sans résolution de noms, la navigation échoue (sauf accès direct par IP)."},
+        {"text": "Il navigue normalement en HTTP et HTTPS", "why": "Il faut d'abord résoudre les noms : DNS bloqué."},
+        {"text": "Il accède aussi aux serveurs internes 10.x", "why": "La règle 10 l'interdit."},
+        {"text": "L'ACL bloque tout car la règle deny est en premier", "why": "Elle ne bloque que la destination 10.0.0.0/8."}
+      ],
+      "expected": "Navigation impossible : DNS non autorisé (deny implicite). Ajouter permit udp … any eq 53 (vers le DNS prévu), et DHCP selon l'architecture.",
+      "explanation": "Une ACL se lit de haut en bas, première correspondance gagnante, avec un « deny any » implicite à la fin. Il faut penser à tous les flux nécessaires (DNS, DHCP, NTP éventuellement). Les masques génériques (wildcard) sont l'inverse du masque : 0.0.0.255 = /24.",
+      "example": "15 permit udp 192.168.50.0 0.0.0.255 host 1.1.1.1 eq 53",
+      "command": "show access-lists GUESTS-IN   # regarder les compteurs de correspondances",
+      "pitfall": "Oublier le deny implicite et les flux d'infrastructure (DNS, DHCP).",
+      "followup": "Pourquoi forcer les invités vers un DNS précis plutôt qu'autoriser UDP 53 vers any ?",
+      "skills": ["ACL", "Filtrage"], "sources": ["Cisco IOS Security Configuration Guide"]
+    },
+    {
+      "id": "net-4-05", "subdomain": "Troubleshooting réseau", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Via le VPN, les petites requêtes web passent mais les gros téléchargements et certaines pages HTTPS restent bloqués indéfiniment. Quelle hypothèse privilégies-tu et comment la vérifies-tu ?",
+      "rubric": [
+        {"label": "Problème de MTU / fragmentation (encapsulation VPN)", "weight": 3, "any": ["mtu", "fragment", "mss"]},
+        {"label": "Path MTU Discovery cassé (ICMP bloqué)", "weight": 2, "any": ["pmtud", "path mtu", "icmp.*bloqu", "fragmentation needed", "packet too big"]},
+        {"label": "Test : ping avec DF et taille croissante", "weight": 3, "any": ["ping -m do", "ping -m", "-s 14", "df", "don't fragment", "tracepath"]},
+        {"label": "Correction : MSS clamping ou MTU du tunnel", "weight": 2, "any": ["clamp", "mss", "mtu 1[0-9]{3}", "ajuster la mtu", "baisser la mtu"]}
+      ],
+      "min_words": 25,
+      "expected": "Hypothèse : MTU. L'encapsulation VPN réduit la taille utile ; les gros paquets avec DF sont perdus, et si les ICMP « fragmentation needed » sont filtrés, PMTUD échoue (trou noir). Vérifier : ping -M do -s 1472 serveur, puis réduire jusqu'à ce que ça passe ; tracepath. Corriger : baisser la MTU du tunnel (ex. 1420 pour WireGuard) et/ou MSS clamping (tcp option maxseg size set rt mtu), et laisser passer les ICMP nécessaires.",
+      "explanation": "La poignée de main et les petites réponses tiennent dans un paquet ; les gros segments TCP dépassent la MTU effective du tunnel. C'est un symptôme typique : « ça marche pour certains sites, pas pour d'autres ».",
+      "example": "ping -M do -s 1472 10.8.0.1 → « message too long, mtu=1420 ».",
+      "command": "ping -M do -s 1472 hôte\ntracepath hôte\nip link show wg0\nnft add rule inet filter forward tcp flags syn tcp option maxseg size set rt mtu",
+      "pitfall": "Bloquer tout ICMP « par sécurité » sur un pare-feu.",
+      "followup": "Pourquoi 1472 octets dans le test de ping pour une MTU de 1500 ?",
+      "time": 300,
+      "skills": ["MTU", "VPN", "Diagnostic"], "sources": ["RFC 1191", "RFC 4459"]
+    },
+    {
+      "id": "net-4-06", "subdomain": "Wireshark", "level": 4, "type": "command_analysis", "format": "single",
+      "prompt": "Une capture montre de nombreuses lignes [TCP Retransmission] et [TCP Dup ACK] entre un client et un serveur de fichiers, avec un débit très faible. Que conclus-tu en priorité ?",
+      "choices": [
+        {"text": "Des pertes de paquets sur le chemin (lien saturé, erreurs physiques, duplex mismatch) : il faut vérifier les compteurs d'erreurs et d'abandons des interfaces", "correct": true, "why": "Retransmissions + duplicate ACK = segments perdus."},
+        {"text": "Le serveur de fichiers a un problème de permissions", "why": "Un problème de droits donnerait une erreur applicative, pas des retransmissions."},
+        {"text": "Le DNS est lent", "why": "Le DNS n'intervient pas une fois la connexion établie."},
+        {"text": "C'est normal pour un transfert de gros fichiers", "why": "Quelques retransmissions sont normales, mais pas en masse."}
+      ],
+      "expected": "Pertes de paquets sur le chemin : vérifier interfaces (erreurs CRC, drops, duplex), saturation, QoS.",
+      "explanation": "Les Dup ACK signalent que le récepteur a reçu des segments hors ordre (un segment manque) ; trois Dup ACK déclenchent une retransmission rapide. Les pertes font chuter la fenêtre de congestion, donc le débit. Les causes fréquentes : câble défectueux (erreurs CRC), duplex mismatch, buffers saturés.",
+      "example": "show interfaces Gi0/5 → 15234 input errors, 15100 CRC : câble ou prise à remplacer.",
+      "command": "ip -s link show eth0\nethtool -S eth0 | grep -iE 'err|drop'\n# Wireshark : tcp.analysis.retransmission || tcp.analysis.duplicate_ack",
+      "pitfall": "Augmenter la taille des buffers applicatifs sans traiter la perte physique.",
+      "followup": "Qu'est-ce qu'un duplex mismatch et quels symptômes produit-il ?",
+      "skills": ["Wireshark", "TCP", "Diagnostic"], "sources": ["RFC 5681"]
+    },
+    {
+      "id": "net-4-07", "subdomain": "VPN", "level": 4, "type": "comparison", "format": "rubric",
+      "prompt": "Compare un VPN IPsec site-à-site et un VPN d'accès distant de type WireGuard/OpenVPN pour des télétravailleurs : usages, avantages, points d'attention.",
+      "rubric": [
+        {"label": "Site-à-site : relier deux réseaux de manière permanente entre passerelles", "weight": 2, "any": ["site-a-site", "deux sites", "entre passerelles", "permanent", "reseau a reseau"]},
+        {"label": "Accès distant : chaque utilisateur/poste a son tunnel", "weight": 2, "any": ["utilisateur", "teletravail", "client", "poste", "nomade"]},
+        {"label": "Authentification forte / gestion des clés et des accès", "weight": 2, "any": ["mfa", "certificat", "cle", "authentification", "revocation"]},
+        {"label": "Split tunneling et filtrage des accès (moindre privilège)", "weight": 2, "any": ["split", "tunnel complet", "full tunnel", "moindre privilege", "filtrage", "segment"]},
+        {"label": "Interopérabilité/complexité (IKEv2, NAT-T) et performance", "weight": 1, "any": ["ikev2", "nat-t", "interoperab", "complex", "performance", "udp"]}
+      ],
+      "min_words": 40,
+      "expected": "IPsec site-à-site : tunnel permanent entre deux passerelles, transparent pour les postes, standard interopérable (IKEv2), configuration plus complexe (NAT-T, politiques). VPN d'accès distant : tunnel par utilisateur, nécessite une authentification forte (certificat + MFA), une révocation rapide, un filtrage des ressources accessibles (moindre privilège, pas d'accès « à plat » au réseau), une politique de split tunneling réfléchie. WireGuard : simple et performant, clés statiques à gérer ; OpenVPN : TLS, très flexible.",
+      "explanation": "Le choix dépend de qui se connecte (réseau ou personne) et du niveau de confiance. Un VPN d'accès distant donne une porte d'entrée vers le SI : il doit être traité comme un point d'exposition majeur (patchs, MFA, journalisation).",
+      "example": "De nombreuses compromissions récentes ont exploité des passerelles VPN non patchées ou sans MFA.",
+      "command": "sudo wg show\nsudo ipsec statusall   # strongSwan",
+      "pitfall": "Donner aux utilisateurs VPN un accès à tout le réseau interne.",
+      "followup": "Qu'apporte une approche Zero Trust (ZTNA) par rapport à un VPN classique ?",
+      "time": 300,
+      "skills": ["VPN", "IPsec", "WireGuard"], "sources": ["RFC 7296", "https://www.wireguard.com/papers/wireguard.pdf"]
+    },
+    {
+      "id": "net-5-01", "subdomain": "Haute disponibilité", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Conçois l'architecture réseau hautement disponible d'un site de 300 utilisateurs avec une salle serveur. Aucun équipement unique ne doit pouvoir interrompre le service. Décris tes choix.",
+      "rubric": [
+        {"label": "Cœur redondant (paire de switches, stack/MLAG/VSS)", "weight": 2, "any": ["coeur redond", "deux switches", "stack", "mlag", "vss", "vpc", "paire"]},
+        {"label": "Double attachement des accès et serveurs (LACP)", "weight": 2, "any": ["lacp", "agregat", "double attach", "bonding", "etherchannel", "deux liens"]},
+        {"label": "Passerelle redondante (VRRP/HSRP)", "weight": 2, "any": ["vrrp", "hsrp", "glbp", "passerelle redond", "fhrp"]},
+        {"label": "Pare-feux en cluster et double accès Internet (opérateurs différents)", "weight": 2, "any": ["cluster", "ha", "actif/passif", "actif-passif", "deux operateurs", "double acces", "bgp", "sd-wan"]},
+        {"label": "Prévention des boucles (STP/RSTP) et convergence", "weight": 1, "any": ["stp", "rstp", "mstp", "convergence"]},
+        {"label": "Alimentation/électricité redondante (double alimentation, onduleurs)", "weight": 1, "any": ["alimentation", "onduleur", "ups", "electri"]},
+        {"label": "Supervision et tests de bascule", "weight": 2, "any": ["supervision", "monitoring", "test de bascule", "tester la bascule", "exercice"]}
+      ],
+      "min_words": 60,
+      "expected": "Cœur : deux switches L3 en stack/MLAG ; switches d'accès raccordés en double liaison LACP vers les deux cœurs ; passerelles par VRRP/HSRP (ou anycast gateway) ; serveurs en double attachement (bonding LACP) ; deux pare-feux en cluster actif/passif ; deux accès Internet d'opérateurs différents (BGP ou SD-WAN) ; RSTP/MSTP en garde-fou ; doubles alimentations sur deux onduleurs/circuits ; supervision et tests de bascule réguliers documentés.",
+      "explanation": "La haute disponibilité se raisonne par élimination des points uniques de défaillance (SPOF) à chaque couche : physique, liaison, réseau, sécurité, opérateurs, énergie. Une redondance jamais testée est souvent défaillante le jour où l'on en a besoin.",
+      "example": "Un cluster de pare-feux dont le lien de synchronisation passe par le même switch que le trafic : la panne de ce switch casse les deux nœuds.",
+      "command": "show vrrp brief\nshow etherchannel summary\ncat /proc/net/bonding/bond0",
+      "pitfall": "Doubler les équipements mais faire passer les deux liens par le même chemin physique (même gaine, même opérateur de collecte).",
+      "followup": "Comment mesurer le temps de convergence lors d'une bascule ?",
+      "time": 480,
+      "skills": ["Haute disponibilité", "Architecture réseau"], "sources": ["RFC 5798 (VRRPv3)", "IEEE 802.1AX (LACP)"]
+    },
+    {
+      "id": "net-5-02", "subdomain": "BGP", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Ton entreprise annonce son préfixe /22 via BGP chez deux opérateurs. Un jour, une partie d'Internet n'atteint plus vos services, alors que vos sessions BGP sont établies. Quelles hypothèses et quelles vérifications ?",
+      "rubric": [
+        {"label": "Détournement/annonce plus spécifique par un tiers (hijack)", "weight": 3, "any": ["hijack", "detournement", "plus specifique", "usurpation"]},
+        {"label": "Vérifier la visibilité externe (looking glass, RIPEstat, bgp.tools)", "weight": 3, "any": ["looking glass", "ripestat", "bgp\\.tools", "routeviews", "visibilite"]},
+        {"label": "Filtrage/RPKI : ROA absente ou invalide", "weight": 2, "any": ["rpki", "roa", "invalid", "irr", "route object"]},
+        {"label": "Vérifier les annonces/filtres sortants et l'AS-path", "weight": 1, "any": ["as-path", "prepend", "filtre", "route-map", "annonce"]},
+        {"label": "Contacter les opérateurs / mitigation (annoncer des /23 ou /24)", "weight": 1, "any": ["operateur", "noc", "annoncer.*/24", "/23", "/24", "mitigation"]}
+      ],
+      "min_words": 40,
+      "expected": "Sessions établies ≠ préfixe visible partout. Hypothèses : ROA RPKI invalide (préfixe rejeté par les réseaux qui valident), annonce plus spécifique d'un tiers (hijack ou erreur), filtre amont qui ne propage plus (objet IRR manquant), AS-path prepend excessif. Vérifier avec des looking glasses, RIPEstat/bgp.tools, l'état RPKI ; corriger la ROA ; en cas de détournement, annoncer des /23 ou /24 plus spécifiques et contacter les NOC.",
+      "explanation": "BGP repose sur la confiance : n'importe quel AS peut annoncer n'importe quel préfixe. Le RPKI (ROA) permet aux réseaux de rejeter les origines non autorisées, mais une ROA mal configurée (maxLength, mauvais ASN) peut aussi rendre vos propres annonces invalides.",
+      "example": "Après un changement d'opérateur, la ROA autorisait l'ancien ASN : les réseaux appliquant ROV rejetaient l'annonce.",
+      "command": "show ip bgp neighbors <x> advertised-routes\nrpki-client / routinator validate --asn 65010 --prefix 203.0.113.0/22",
+      "pitfall": "Se contenter de l'état « Established » des sessions BGP.",
+      "followup": "Comment le paramètre maxLength d'une ROA peut-il faciliter ou empêcher un détournement ?",
+      "time": 480,
+      "skills": ["BGP", "RPKI"], "sources": ["RFC 4271", "RFC 6811", "https://stat.ripe.net/"]
+    },
+    {
+      "id": "net-5-03", "subdomain": "OSPF", "level": 5, "type": "diagnostic", "format": "rubric",
+      "prompt": "Deux routeurs OSPF directement connectés restent bloqués dans l'état EXSTART/EXCHANGE et ne forment jamais d'adjacence FULL. Quelle est la cause la plus fréquente et comment la vérifier ?",
+      "rubric": [
+        {"label": "Incohérence de MTU entre les deux interfaces", "weight": 4, "any": ["mtu"]},
+        {"label": "Vérifier avec show ip ospf interface / show interface", "weight": 2, "any": ["show ip ospf", "show interface", "debug ip ospf", "ip link"]},
+        {"label": "Corriger en alignant la MTU (éviter ip ospf mtu-ignore sauf exception)", "weight": 2, "any": ["aligner", "meme mtu", "corriger la mtu", "mtu-ignore"]},
+        {"label": "Autres paramètres à écarter (area, hello/dead, auth, masque)", "weight": 1, "any": ["area", "hello", "dead", "authentification", "masque", "router-id"]}
+      ],
+      "min_words": 20,
+      "expected": "Une MTU différente entre les interfaces : les paquets DBD sont rejetés par le voisin, l'échange ne progresse pas. Vérifier la MTU des deux côtés (show ip ospf interface, show interface), l'aligner. mtu-ignore n'est qu'un contournement risqué. Si les voisins n'apparaissent pas du tout, on vérifierait plutôt area, timers hello/dead, authentification, sous-réseau.",
+      "explanation": "Les états OSPF orientent le diagnostic : bloqué en INIT/absent → hello non compatibles (area, timers, auth, réseau) ; bloqué en EXSTART/EXCHANGE → MTU (DBD) ou router-ID dupliqué ; 2WAY sur broadcast est normal entre DROther.",
+      "example": "Un lien vers un hyperviseur avec MTU 9000 d'un côté et 1500 de l'autre.",
+      "command": "show ip ospf neighbor\nshow ip ospf interface Gi0/1 | include MTU\ndebug ip ospf adj",
+      "pitfall": "Utiliser ip ospf mtu-ignore et masquer un vrai problème de MTU qui cassera les gros paquets.",
+      "followup": "Pourquoi deux routeurs DROTHER restent-ils légitimement en 2WAY ?",
+      "time": 300,
+      "skills": ["OSPF", "Diagnostic"], "sources": ["RFC 2328"]
+    },
+    {
+      "id": "net-5-04", "subdomain": "Troubleshooting réseau", "level": 5, "type": "diagnostic", "format": "rubric",
+      "prompt": "Dans une infrastructure segmentée (DMZ, serveurs, utilisateurs, pare-feux entre zones), une application en DMZ n'arrive plus à joindre sa base de données en zone serveurs depuis ce matin. Rien n'aurait changé. Comment analyses-tu l'anomalie ?",
+      "rubric": [
+        {"label": "Reproduire précisément le flux (source, destination, port, protocole)", "weight": 2, "any": ["flux", "source.*destination", "5-tuple", "port"]},
+        {"label": "Journaux du/des pare-feu (deny, session, NAT)", "weight": 3, "any": ["logs? du pare-?feu", "journaux.*pare-?feu", "deny", "drop", "firewall log"]},
+        {"label": "Captures aux points de passage (avant/après pare-feu)", "weight": 2, "any": ["capture", "tcpdump", "wireshark", "packet tracer", "point de passage"]},
+        {"label": "Routage asymétrique / retour par un autre chemin", "weight": 2, "any": ["asymetr", "retour", "chemin de retour"]},
+        {"label": "Vérifier les changements réels (gestion des changements, expiration certificats/objets, mises à jour auto)", "weight": 2, "any": ["changement", "expir", "certificat", "mise a jour", "rien n'aurait change", "historique"]},
+        {"label": "Couche applicative (DNS, identifiants, TLS côté base)", "weight": 1, "any": ["dns", "tls", "identifiant", "authentification", "base"]}
+      ],
+      "min_words": 50,
+      "expected": "Définir le flux exact (IP source DMZ → IP base, port 5432/TCP) ; tester (nc -vz) depuis l'application ; lire les journaux des pare-feux sur le chemin (deny ? session créée ?) ; capturer de part et d'autre pour voir où le SYN disparaît ou si le SYN-ACK revient par un autre chemin (asymétrie → état inconnu, drop) ; vérifier ce qui a réellement changé (déploiements, objets à durée limitée, mise à jour de signatures IPS, expiration de certificat, changement DNS de la base) ; valider la résolution DNS et TLS côté application.",
+      "explanation": "« Rien n'a changé » est rarement vrai : un élément automatique (expiration, mise à jour, rotation de secret) a souvent changé. Dans un réseau segmenté, la méthode consiste à suivre le paquet zone par zone avec les journaux et captures, jusqu'au point où il disparaît.",
+      "example": "La base a été migrée et son nom DNS pointe vers une nouvelle IP que la règle du pare-feu ne couvre pas.",
+      "command": "nc -vz db.internal 5432\nsudo tcpdump -ni eth1 host 10.20.0.15 and port 5432\n# pare-feu : packet-tracer input dmz tcp 10.10.0.5 40000 10.20.0.15 5432",
+      "pitfall": "Ouvrir largement une règle « any any » pour faire fonctionner l'application.",
+      "followup": "Comment détecter un routage asymétrique à partir des journaux d'un pare-feu stateful ?",
+      "time": 480,
+      "skills": ["Segmentation", "Pare-feu", "Diagnostic"], "sources": ["https://sre.google/sre-book/effective-troubleshooting/"]
+    },
+    {
+      "id": "net-6-01", "subdomain": "Troubleshooting réseau", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es ingénieur réseau. L'entreprise possède quatre VLAN : Administration, Utilisateurs, Serveurs, Invités. Les utilisateurs du VLAN Administration ne peuvent plus accéder au serveur DNS (VLAN Serveurs) ; les autres VLAN fonctionnent. Détermine une méthode de diagnostic complète.",
+      "rubric": [
+        {"label": "Délimiter le périmètre : seul le VLAN Admin, tous les postes ? depuis quand ?", "weight": 2, "any": ["perimetre", "tous les postes", "depuis quand", "seulement", "uniquement le vlan", "delimiter"]},
+        {"label": "Côté poste : IP/masque/passerelle/DNS reçus (DHCP)", "weight": 2, "any": ["passerelle", "dhcp", "configuration ip", "resolvectl", "ipconfig", "dns configure"]},
+        {"label": "Tester par couches : ping passerelle, ping IP du DNS, dig @DNS, TCP/UDP 53", "weight": 3, "any": ["dig @", "nslookup", "ping .*passerelle", "port 53", "udp 53"]},
+        {"label": "Routage inter-VLAN : SVI Admin, routes, trunk", "weight": 2, "any": ["svi", "interface vlan", "routage", "trunk"]},
+        {"label": "ACL / pare-feu entre Admin et Serveurs (compteurs, logs, changement récent)", "weight": 3, "any": ["acl", "pare-?feu", "firewall", "regle", "compteur"]},
+        {"label": "Côté serveur DNS : ACL de récursion (allow-recursion), pare-feu local", "weight": 2, "any": ["allow-recursion", "allow-query", "acl du serveur dns", "pare-?feu local", "configuration du dns", "bind", "unbound"]},
+        {"label": "Résolution, validation et documentation", "weight": 1, "any": ["documenter", "documentation", "valider", "verifier apres", "rapport"]}
+      ],
+      "min_words": 80,
+      "expected": "1) Qualifier : seul le VLAN Admin ? tous ses postes ? panne totale ou lenteur ? depuis quand, quel changement ? 2) Sur un poste Admin : configuration (IP, passerelle, DNS fourni par DHCP), ping passerelle, ping IP du serveur DNS, dig @IP_DNS (UDP) et dig +tcp. 3) Si le ping passe mais pas le DNS → filtrage port 53 : ACL inter-VLAN ou pare-feu (compteurs, logs, dernières modifications) et configuration du serveur DNS (allow-query/allow-recursion limitées à certains sous-réseaux, pare-feu local, nouvelle plage Admin non ajoutée). 4) Si rien ne passe → routage : SVI Admin, trunk, routes, ARP. 5) Corriger au plus juste, valider depuis plusieurs postes, documenter et mettre à jour la procédure de changement.",
+      "explanation": "Le fait que les autres VLAN fonctionnent localise le problème : il est spécifique au chemin ou aux règles du VLAN Administration. La méthode consiste à tester par couches et à opposer les observations (ICMP OK mais DNS KO → filtrage applicatif ou configuration du serveur).",
+      "example": "Le VLAN Administration a été renuméroté (10.0.10.0/24 → 10.0.11.0/24) et l'ACL « allow-recursion » du serveur BIND n'a pas été mise à jour : le serveur répond REFUSED.",
+      "command": "ip -br a; ip route; resolvectl status\nping -c2 <passerelle>; ping -c2 <ip_dns>\ndig @<ip_dns> intranet.entreprise.fr\ndig +tcp @<ip_dns> intranet.entreprise.fr\nshow access-lists | include 53\nnamed-checkconf; grep -A5 allow-recursion /etc/bind/named.conf.options",
+      "pitfall": "Modifier les règles de pare-feu au hasard avant d'avoir localisé le point de blocage.",
+      "followup": "Quelle différence de symptôme dig verrait-il entre un timeout (filtrage) et REFUSED (configuration du serveur) ?",
+      "time": 900,
+      "skills": ["VLAN", "DNS", "ACL", "Méthodologie"], "sources": ["RFC 1035", "https://bind9.readthedocs.io/"]
+    },
+    {
+      "id": "net-6-02", "subdomain": "Haute disponibilité", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Une PME de 80 personnes, un seul site, souffre de coupures Internet répétées qui arrêtent la téléphonie IP et l'ERP en SaaS. Le dirigeant te demande une proposition d'amélioration chiffrable et priorisée. Que proposes-tu ?",
+      "rubric": [
+        {"label": "Mesurer d'abord : historique des coupures, cause (opérateur, box, électricité)", "weight": 2, "any": ["mesur", "historique", "cause", "supervision", "diagnostic"]},
+        {"label": "Second accès Internet d'un opérateur et d'un média différents (fibre + 4G/5G)", "weight": 3, "any": ["second acces", "deuxieme lien", "4g", "5g", "operateur different", "double acces", "redondance internet"]},
+        {"label": "Routeur/pare-feu gérant la bascule (SD-WAN, failover)", "weight": 2, "any": ["sd-wan", "failover", "bascule", "multi-wan"]},
+        {"label": "QoS pour la voix", "weight": 2, "any": ["qos", "priorit", "voix", "dscp"]},
+        {"label": "Onduleurs pour les équipements réseau", "weight": 1, "any": ["onduleur", "ups"]},
+        {"label": "Priorisation coût/bénéfice et SLA", "weight": 2, "any": ["cout", "budget", "prioris", "sla", "gtr", "benefice", "roi"]}
+      ],
+      "min_words": 60,
+      "expected": "1) Diagnostiquer : superviser la connexion (pertes, latence), corréler avec l'opérateur, l'électricité, la box. 2) Quick wins : onduleur pour box/switch/pare-feu ; QoS donnant la priorité à la voix. 3) Résilience : second accès d'un autre opérateur et d'une autre technologie (fibre + 4G/5G ou SDSL), pare-feu multi-WAN/SD-WAN avec bascule automatique ; contrat avec GTR 4 h sur le lien principal. 4) Présenter options chiffrées (coût mensuel, coût d'une heure d'arrêt), prioriser, puis tester la bascule régulièrement.",
+      "explanation": "Au niveau professionnel, une solution technique doit être justifiée par le coût de l'indisponibilité, être proportionnée au contexte (PME) et commencer par une mesure objective. Deux liens du même opérateur partageant la même infrastructure n'offrent pas une vraie redondance.",
+      "example": "Coupure de 2 h/mois × 80 personnes × 40 €/h ≈ 6 400 €/mois de perte : un lien 5G de secours à 50 €/mois est vite rentabilisé.",
+      "command": "mtr -rwc 300 8.8.8.8   # mesure des pertes\n# Supervision : smokeping / Uptime Kuma",
+      "pitfall": "Proposer une architecture de grande entreprise disproportionnée au besoin et au budget.",
+      "followup": "Comment tester la bascule sans perturber les utilisateurs ?",
+      "time": 900,
+      "skills": ["Haute disponibilité", "Conseil", "QoS"], "sources": ["RFC 4594 (DSCP)"]
+    },
+    {
+      "id": "net-6-03", "subdomain": "Switching", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu dois segmenter le réseau « à plat » (un seul /16) d'une école de 600 postes, avec Wi-Fi invités, imprimantes, caméras et serveurs, sans interrompre les cours. Présente ton plan de projet technique.",
+      "rubric": [
+        {"label": "Inventaire et cartographie des flux existants", "weight": 2, "any": ["inventaire", "cartograph", "flux", "audit"]},
+        {"label": "Plan de VLAN/adressage par usage (pédagogie, admin, invités, IoT/caméras, imprimantes, serveurs)", "weight": 3, "any": ["vlan", "plan d'adressage", "par usage", "camera", "imprimante", "invite"]},
+        {"label": "Matrice de flux et filtrage inter-VLAN (moindre privilège)", "weight": 2, "any": ["matrice", "filtrage", "acl", "pare-?feu", "moindre privilege"]},
+        {"label": "Services d'infrastructure : DHCP par VLAN/relais, DNS", "weight": 1, "any": ["dhcp", "relais", "helper", "dns"]},
+        {"label": "Migration progressive, hors heures de cours, avec retour arrière", "weight": 2, "any": ["progressi", "par etape", "vacances", "hors heures", "nuit", "retour arriere", "pilote"]},
+        {"label": "Communication, documentation et tests", "weight": 1, "any": ["communi", "document", "test"]}
+      ],
+      "min_words": 60,
+      "expected": "Inventaire (équipements, IP fixes, dépendances) et capture des flux existants ; plan d'adressage par VLAN (Pédagogie, Administration, Invités isolés vers Internet seul, Caméras/IoT sans Internet, Imprimantes, Serveurs, Gestion des équipements) ; matrice de flux → règles inter-VLAN au moindre privilège ; DHCP par VLAN (relais) ; migration par lots pendant les vacances ou le soir, groupe pilote, retour arrière prêt ; tests, documentation et communication aux enseignants.",
+      "explanation": "La segmentation limite la propagation d'une attaque (rançongiciel) et le bruit de broadcast. Le risque principal est de casser des flux inconnus : d'où la cartographie préalable et la migration progressive.",
+      "example": "Les caméras IP isolées dans un VLAN sans accès Internet, seul l'enregistreur pouvant les joindre.",
+      "command": "sudo tcpdump -ni eth0 -w flux.pcap   # cartographie\nshow mac address-table count",
+      "pitfall": "Bloquer tous les flux inter-VLAN d'un coup sans matrice : l'impression et les applications métier cessent de fonctionner.",
+      "followup": "Comment traiter les équipements à IP fixe codée en dur lors de la renumérotation ?",
+      "time": 900,
+      "skills": ["Segmentation", "VLAN", "Gestion de projet"], "sources": ["ANSSI - Recommandations relatives à l'interconnexion d'un système d'information à Internet"]
+    },
+    {
+      "id": "net-6-04", "subdomain": "Wireshark", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Les utilisateurs se plaignent de lenteurs de l'application métier hébergée sur un autre site, uniquement le matin entre 8 h 30 et 10 h. Le fournisseur de l'application accuse « le réseau ». Tu dois établir des faits et trancher.",
+      "rubric": [
+        {"label": "Mesures objectives aux heures concernées (latence, pertes, débit des liens)", "weight": 3, "any": ["mesur", "metrique", "latence", "debit", "taux d'utilisation", "supervision", "snmp", "netflow"]},
+        {"label": "Capture aux deux extrémités et décomposition des temps (réseau vs serveur)", "weight": 3, "any": ["capture", "wireshark", "tcpdump", "temps de reponse serveur", "rtt", "decompos"]},
+        {"label": "Identifier une saturation du lien inter-site (sauvegardes, mises à jour)", "weight": 2, "any": ["saturation", "sauvegarde", "mise a jour", "windows update", "netflow", "top talkers"]},
+        {"label": "Côté serveur : charge à l'heure de pointe (connexions simultanées)", "weight": 1, "any": ["charge serveur", "cpu", "connexions simultanees", "heure de pointe", "base de donnees"]},
+        {"label": "Conclusion factuelle partagée et actions (QoS, planification, dimensionnement)", "weight": 1, "any": ["qos", "planifi", "dimensionn", "rapport", "conclusion"]}
+      ],
+      "min_words": 60,
+      "expected": "Collecter des faits pendant la fenêtre : utilisation des liens (SNMP/NetFlow), latence et pertes (mtr/smokeping), captures côté client et côté serveur. Dans Wireshark, séparer le RTT réseau (SYN→SYN-ACK, ACK) du temps de réponse applicatif (requête → première réponse). Si le réseau est saturé : identifier les top talkers (sauvegardes, mises à jour), les reprogrammer, appliquer une QoS. Si le RTT est stable mais le serveur répond lentement : fournir la preuve au fournisseur. Rédiger un rapport factuel.",
+      "explanation": "Le professionnel ne prend pas parti : il mesure. Les captures permettent de décomposer précisément le temps de transaction entre transport et traitement serveur, et de produire une preuve partagée.",
+      "example": "RTT 12 ms constant, mais 4 s entre la requête HTTP et la réponse : le serveur est en cause (verrous base de données à l'ouverture des sessions).",
+      "command": "# Wireshark : tcp.analysis.ack_rtt ; http.time ; Statistics > Conversations\nmtr -rwc 600 app.site-b.local",
+      "pitfall": "Augmenter la bande passante sans preuve que le lien est le goulot.",
+      "followup": "Quels champs de Wireshark utiliserais-tu pour mesurer le temps de réponse d'un serveur HTTP ?",
+      "time": 900,
+      "skills": ["Analyse de performance", "Wireshark", "Méthodologie"], "sources": ["https://www.wireshark.org/docs/wsug_html_chunked/"]
+    }
+  ]
+}

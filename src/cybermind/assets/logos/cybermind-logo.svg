@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200">
+  <title>CyberMind — logo</title>
+  <g transform="translate(10 4) scale(0.75)"><defs>
+    <linearGradient id="cm-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00D9FF"/>
+      <stop offset="0.55" stop-color="#087CFF"/>
+      <stop offset="1" stop-color="#7957FF"/>
+    </linearGradient>
+  </defs>
+  <!-- Bouclier : cybersécurité -->
+  <path d="M128 24 L208 54 V120 C208 170 175 207 128 230 C81 207 48 170 48 120 V54 Z"
+        fill="none" stroke="url(#cm-g)" stroke-width="9" stroke-linejoin="round"/>
+  <!-- Étincelle : la connaissance -->
+  <path d="M128 40 L132 50 L142 54 L132 58 L128 68 L124 58 L114 54 L124 50 Z" fill="#00D9FF"/>
+  <!-- Cerveau : deux hémisphères -->
+  <g fill="none" stroke="url(#cm-g)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M123 80 C112 69 92 70 87 84 C71 85 63 100 69 112 C59 120 61 138 73 144 C71 158 85 168 99 164 C105 174 118 175 123 169 Z"/>
+    <path d="M133 80 C144 69 164 70 169 84 C185 85 193 100 187 112 C197 120 195 138 183 144 C185 158 171 168 157 164 C151 174 138 175 133 169 Z"/>
+  </g>
+  <!-- Circuits -->
+  <g fill="none" stroke="#F5F7FA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+    <path d="M123 98 H107 L99 90"/>
+    <path d="M123 122 H86"/>
+    <path d="M123 146 H108 L100 154"/>
+    <path d="M133 98 H149 L157 90"/>
+    <path d="M133 122 H170"/>
+    <path d="M133 146 H148 L156 154"/>
+    <path d="M128 172 V182"/>
+  </g>
+  <g fill="#00D9FF">
+    <circle cx="97" cy="88" r="5"/><circle cx="82" cy="122" r="5"/><circle cx="98" cy="156" r="5"/>
+    <circle cx="159" cy="88" r="5"/><circle cx="174" cy="122" r="5"/><circle cx="158" cy="156" r="5"/>
+  </g>
+  <!-- Serrure : protection -->
+  <circle cx="128" cy="193" r="10" fill="url(#cm-g)"/>
+  <path d="M123 198 L120 214 H136 L133 198 Z" fill="url(#cm-g)"/>
+</g>
+  <text x="215" y="112" font-family="Inter, 'Ubuntu', 'DejaVu Sans', sans-serif" font-size="76" font-weight="700" fill="#F5F7FA" letter-spacing="1">Cyber<tspan fill="#00D9FF">Mind</tspan></text>
+  <text x="219" y="152" font-family="Inter, 'Ubuntu', 'DejaVu Sans', sans-serif" font-size="24" fill="#8B95A7" letter-spacing="3">YOUR PERSONAL IT TRAINER</text>
+</svg>

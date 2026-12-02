@@ -1,0 +1,491 @@
+{
+  "domain": "ot",
+  "questions": [
+    {
+      "id": "ot-1-01", "subdomain": "OT Security", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la priorité de sécurité dominante dans un système industriel (OT) par rapport à l'informatique de gestion (IT) ?",
+      "choices": [
+        {"text": "La disponibilité et la sûreté des personnes et des installations passent avant la confidentialité", "correct": true, "why": "Un arrêt de process ou une action non maîtrisée peut avoir des conséquences physiques."},
+        {"text": "La confidentialité avant tout, comme en IT", "why": "En OT, la confidentialité est souvent le critère le moins prioritaire."},
+        {"text": "Il n'y a aucune différence", "why": "Les contraintes (temps réel, durée de vie, sûreté) sont très différentes."},
+        {"text": "La rapidité des mises à jour", "why": "Les mises à jour en OT sont lentes et planifiées sur des arrêts."}
+      ],
+      "expected": "Sûreté (safety) et disponibilité d'abord, puis intégrité, puis confidentialité.",
+      "explanation": "Un système OT pilote des processus physiques (pompes, vannes, fours). Son arrêt intempestif ou une commande falsifiée peuvent provoquer des dégâts, une pollution ou mettre des vies en danger. Les équipements vivent 15 à 30 ans, sont difficiles à mettre à jour et souvent conçus sans sécurité.",
+      "example": "On ne redémarre pas un automate de station d'eau en pleine journée pour appliquer un correctif comme on le ferait pour un poste bureautique.",
+      "command": "# En OT, toute action technique se fait en coordination avec l'exploitation et le responsable sûreté",
+      "pitfall": "Appliquer telles quelles les pratiques IT (scan actif, redémarrage pour mise à jour) en production industrielle.",
+      "followup": "Quelle différence entre sûreté (safety) et sécurité (security) ?",
+      "skills": ["Fondamentaux OT"], "sources": ["NIST SP 800-82r3", "ANSSI - La cybersécurité des systèmes industriels"]
+    },
+    {
+      "id": "ot-1-02", "subdomain": "PLC et automates", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Qu'est-ce qu'un automate programmable (PLC) ?",
+      "choices": [
+        {"text": "Un calculateur industriel qui lit des capteurs, exécute un programme en cycle et commande des actionneurs", "correct": true, "why": "Cycle : lecture des entrées → exécution → écriture des sorties."},
+        {"text": "Un écran de supervision pour les opérateurs", "why": "C'est une IHM/HMI."},
+        {"text": "Une base de données d'historiques", "why": "C'est un historian."},
+        {"text": "Un pare-feu industriel", "why": "Faux."}
+      ],
+      "expected": "Contrôleur temps réel qui pilote le process (entrées capteurs → logique → sorties actionneurs).",
+      "explanation": "Le PLC (Programmable Logic Controller) exécute son programme en boucle (quelques millisecondes) : il lit capteurs (niveau, pression), applique la logique (ladder, ST selon IEC 61131-3) et commande actionneurs (pompes, vannes). Beaucoup d'automates acceptent des commandes réseau sans authentification.",
+      "example": "Si le niveau du réservoir dépasse 90 %, l'automate arrête la pompe d'alimentation.",
+      "command": "# Langages IEC 61131-3 : Ladder (LD), Structured Text (ST), Function Block Diagram (FBD)",
+      "pitfall": "Croire qu'un automate peut être sécurisé comme un serveur (antivirus, agent EDR).",
+      "followup": "Que fait l'automate si la liaison avec la supervision est coupée ?",
+      "skills": ["Automates", "ICS"], "sources": ["IEC 61131-3"]
+    },
+    {
+      "id": "ot-1-03", "subdomain": "SCADA et HMI", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le rôle d'une IHM (HMI) dans un système industriel ?",
+      "choices": [
+        {"text": "Permettre aux opérateurs de visualiser l'état du process et d'envoyer des commandes", "correct": true, "why": "Interface Homme-Machine."},
+        {"text": "Exécuter la logique de commande temps réel", "why": "C'est l'automate."},
+        {"text": "Stocker des années de mesures", "why": "C'est l'historian."},
+        {"text": "Chiffrer les communications Modbus", "why": "Modbus n'est pas chiffré."}
+      ],
+      "expected": "Visualisation et commande du process par les opérateurs.",
+      "explanation": "Architecture typique : capteurs/actionneurs → automates (niveau 1) → supervision SCADA, IHM, historian (niveau 2) → réseau de gestion du site (niveau 3) → IT d'entreprise (niveau 4). Une IHM compromise permet d'envoyer des commandes légitimes en apparence.",
+      "example": "Un opérateur ouvre une vanne depuis l'écran de supervision ; la commande part vers l'automate en Modbus/TCP.",
+      "command": "# Modèle de Purdue : niveaux 0 (process) à 5 (Internet)",
+      "pitfall": "Laisser une IHM accessible à distance sans authentification forte.",
+      "followup": "Qu'est-ce que le modèle de Purdue ?",
+      "skills": ["SCADA", "HMI"], "sources": ["ISA-95", "NIST SP 800-82r3"]
+    },
+    {
+      "id": "ot-1-04", "subdomain": "Modbus TCP", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le principal problème de sécurité du protocole Modbus TCP ?",
+      "choices": [
+        {"text": "Il n'a ni authentification ni chiffrement : toute machine qui joint le port 502 peut lire et écrire des valeurs", "correct": true, "why": "Protocole conçu en 1979 pour des liaisons série fermées."},
+        {"text": "Il est trop lent", "why": "Ce n'est pas un problème de sécurité."},
+        {"text": "Il utilise UDP", "why": "Modbus TCP utilise TCP/502."},
+        {"text": "Il n'existe que sur Windows", "why": "Faux."}
+      ],
+      "expected": "Absence d'authentification et de chiffrement (port TCP 502).",
+      "explanation": "Modbus permet de lire/écrire des bobines (coils, booléens) et des registres (valeurs 16 bits). N'importe quel client réseau peut le faire. Les protections passent par la segmentation, le filtrage (pare-feu industriel avec inspection des codes fonction) et la détection. Une variante sécurisée (Modbus/TCP Security, TLS) existe mais reste peu déployée.",
+      "example": "Écrire le registre 40001 = 0 sur un automate peut arrêter une pompe.",
+      "command": "# Lab uniquement : sudo nmap -p 502 --script modbus-discover 192.168.56.0/24",
+      "pitfall": "Penser qu'un réseau industriel est « isolé » donc protégé alors qu'une passerelle ou un accès distant existe.",
+      "followup": "Quels codes fonction Modbus permettent d'écrire des valeurs ?",
+      "skills": ["Modbus", "Protocoles industriels"], "sources": ["Modbus Application Protocol Specification V1.1b3"]
+    },
+    {
+      "id": "ot-1-05", "subdomain": "Historian", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "À quoi sert un historian dans une installation industrielle ?",
+      "choices": [
+        {"text": "À enregistrer dans le temps les mesures et événements du process pour l'analyse, la traçabilité et la conformité", "correct": true, "why": "Base de séries temporelles industrielles."},
+        {"text": "À piloter les vannes", "why": "C'est le rôle des automates."},
+        {"text": "À authentifier les opérateurs", "why": "Faux."},
+        {"text": "À remplacer l'IHM", "why": "Faux."}
+      ],
+      "expected": "Stockage historique des données process.",
+      "explanation": "L'historian est souvent un pont entre OT et IT (les équipes qualité ou direction consultent ses données). C'est donc un point de passage critique : on le place en zone démilitarisée industrielle et on réplique les données vers l'IT plutôt que d'ouvrir l'accès au réseau OT.",
+      "example": "Courbes de turbidité de l'eau traitée conservées pour les contrôles sanitaires.",
+      "command": "# Architecture : historian OT → réplication unidirectionnelle → historian miroir en DMZ/IT",
+      "pitfall": "Permettre aux utilisateurs IT de se connecter directement à l'historian du réseau de contrôle.",
+      "followup": "Qu'est-ce qu'une DMZ industrielle (niveau 3.5) ?",
+      "skills": ["Historian", "Architecture OT"], "sources": ["NIST SP 800-82r3"]
+    },
+    {
+      "id": "ot-1-06", "subdomain": "Stations de traitement de l'eau", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Dans une station de déminéralisation de l'eau, que mesure typiquement un conductivimètre en sortie de chaîne ?",
+      "choices": [
+        {"text": "La conductivité électrique de l'eau, indicateur de la quantité d'ions dissous (donc de la qualité de la déminéralisation)", "correct": true, "why": "Plus l'eau est pure, plus sa conductivité est faible."},
+        {"text": "La température de l'automate", "why": "Faux."},
+        {"text": "Le débit réseau Modbus", "why": "Faux."},
+        {"text": "La pression des pompes", "why": "C'est un capteur de pression."}
+      ],
+      "expected": "La conductivité (µS/cm), indicateur de la pureté de l'eau déminéralisée.",
+      "explanation": "Une chaîne de déminéralisation (échangeurs d'ions cationique/anionique, osmose inverse) est pilotée par des automates à partir de mesures (conductivité, pH, débit, pression). Une valeur de conductivité falsifiée ou un seuil modifié peut laisser passer une eau non conforme ou déclencher des régénérations inutiles : la cybersécurité a un impact direct sur la qualité.",
+      "example": "Seuil d'alarme : conductivité > 1 µS/cm → déclenchement de la régénération des résines.",
+      "command": "# Points sensibles : consignes de seuils, mesures de qualité, commandes de régénération (acide/soude)",
+      "pitfall": "Considérer les valeurs de mesure affichées comme forcément fiables : elles peuvent être falsifiées entre le capteur et l'IHM.",
+      "followup": "Pourquoi des contrôles de cohérence physiques (redondance de capteurs) renforcent-ils la sécurité ?",
+      "skills": ["Process eau", "Mesures"], "sources": ["Documentation constructeur de traitement d'eau (principes généraux)"]
+    },
+    {
+      "id": "ot-2-01", "subdomain": "Segmentation industrielle", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Dans le modèle de Purdue, quel est le rôle de la « DMZ industrielle » (niveau 3.5) ?",
+      "choices": [
+        {"text": "Servir de zone tampon : aucun flux ne traverse directement de l'IT vers l'OT ; les échanges passent par des serveurs relais", "correct": true, "why": "Elle casse les flux directs entre réseaux."},
+        {"text": "Héberger les automates", "why": "Ils sont aux niveaux 1-2."},
+        {"text": "Donner Internet aux automates", "why": "À proscrire."},
+        {"text": "Remplacer le pare-feu", "why": "Elle est entourée de pare-feux."}
+      ],
+      "expected": "Zone tampon entre IT et OT où se terminent les flux (relais, miroirs, bastions).",
+      "explanation": "Un principe clé : aucun flux de bout en bout entre l'IT et le réseau de contrôle. Les historians miroirs, les serveurs de mise à jour (WSUS/antivirus), les bastions d'accès distant sont placés en DMZ, avec un filtrage strict de chaque côté.",
+      "example": "Le serveur antivirus de l'OT récupère ses signatures depuis la DMZ, jamais directement depuis Internet.",
+      "command": "# Règle : IT → DMZ autorisé de façon limitée ; DMZ → OT limité ; IT → OT interdit",
+      "pitfall": "Créer une règle « any » entre IT et OT pour un besoin ponctuel et l'oublier.",
+      "followup": "Pourquoi un serveur dans la DMZ ne doit-il pas pouvoir initier de connexions vers l'IT et l'OT à la fois sans contrôle ?",
+      "skills": ["Segmentation", "Modèle de Purdue"], "sources": ["IEC 62443-3-2", "NIST SP 800-82r3"]
+    },
+    {
+      "id": "ot-2-02", "subdomain": "IEC 62443", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Dans l'IEC 62443, que désignent les notions de « zones » et de « conduits » ?",
+      "choices": [
+        {"text": "Les zones regroupent des actifs ayant les mêmes exigences de sécurité ; les conduits sont les canaux de communication contrôlés entre zones", "correct": true, "why": "Base de la segmentation selon la norme."},
+        {"text": "Les zones sont des bâtiments, les conduits des câbles électriques", "why": "Ce sont des concepts logiques de sécurité."},
+        {"text": "Ce sont des types de virus industriels", "why": "Faux."},
+        {"text": "Ce sont des protocoles réseau", "why": "Faux."}
+      ],
+      "expected": "Zones = groupes d'actifs de même niveau de sécurité ; conduits = communications maîtrisées entre zones.",
+      "explanation": "L'IEC 62443 (série de normes de cybersécurité des systèmes d'automatisation) définit des niveaux de sécurité cibles (SL 1 à 4) par zone, les exigences des systèmes (62443-3-3), des composants (62443-4-2) et des processus des fournisseurs (62443-4-1).",
+      "example": "Zone « contrôle chaîne de déminéralisation » (SL2) reliée à la zone « supervision » par un conduit filtré n'autorisant que Modbus en lecture depuis le SCADA.",
+      "command": "# Démarche 62443-3-2 : inventaire → partition en zones/conduits → analyse de risque → SL cible",
+      "pitfall": "Mettre tout le site industriel dans une seule zone.",
+      "followup": "Que représentent les niveaux de sécurité SL1 à SL4 ?",
+      "skills": ["IEC 62443", "Gouvernance OT"], "sources": ["IEC 62443-3-2", "IEC 62443-3-3"]
+    },
+    {
+      "id": "ot-2-03", "subdomain": "OPC UA", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Qu'apporte OPC UA par rapport à Modbus en matière de sécurité ?",
+      "choices": [
+        {"text": "Des mécanismes intégrés d'authentification, de signature et de chiffrement (modes Sign / SignAndEncrypt, certificats)", "correct": true, "why": "La sécurité fait partie de la spécification."},
+        {"text": "Rien, il n'est pas plus sûr", "why": "Il offre des mécanismes de sécurité natifs, encore faut-il les activer."},
+        {"text": "Il supprime le besoin de segmentation", "why": "La segmentation reste nécessaire."},
+        {"text": "Il fonctionne sans réseau", "why": "Faux."}
+      ],
+      "expected": "OPC UA offre authentification (certificats, utilisateurs), intégrité et chiffrement — à condition de ne pas utiliser le mode « None ».",
+      "explanation": "OPC UA (IEC 62541) propose des politiques de sécurité (Basic256Sha256, Aes256-Sha256-RsaPss…) et des modes None/Sign/SignAndEncrypt. Beaucoup de déploiements laissent le mode None ou acceptent automatiquement tous les certificats, annulant ces protections.",
+      "example": "Serveur OPC UA configuré avec SecurityMode=SignAndEncrypt et liste de certificats clients de confiance.",
+      "command": "# Vérifier les endpoints exposés : les politiques « None » doivent être désactivées en production",
+      "pitfall": "Accepter automatiquement tous les certificats clients (« trust all ») pour faciliter la mise en service.",
+      "followup": "Comment gérer le renouvellement des certificats OPC UA sur 200 équipements ?",
+      "skills": ["OPC UA", "Protocoles industriels"], "sources": ["IEC 62541", "BSI - OPC UA Security Analysis"]
+    },
+    {
+      "id": "ot-2-04", "subdomain": "Gestion des accès industriels", "level": 2, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Un intégrateur doit intervenir à distance sur les automates. Quelles pratiques sont adaptées ?",
+      "choices": [
+        {"text": "Passer par un bastion en DMZ industrielle avec authentification forte (MFA)", "correct": true, "why": "Point d'entrée unique, contrôlé et tracé."},
+        {"text": "Ouvrir l'accès seulement pendant l'intervention, sur demande validée par l'exploitation", "correct": true, "why": "Accès « juste à temps »."},
+        {"text": "Enregistrer les sessions", "correct": true, "why": "Traçabilité et preuve."},
+        {"text": "Installer un logiciel de prise en main à distance permanent sur l'IHM", "why": "Porte d'entrée permanente, souvent sans contrôle."},
+        {"text": "Partager un compte commun « integrateur » entre tous les techniciens", "why": "Aucune traçabilité individuelle."}
+      ],
+      "expected": "Bastion + MFA, accès temporaire validé, sessions enregistrées, comptes nominatifs.",
+      "explanation": "Les accès distants de tiers sont un vecteur d'attaque majeur en OT. Le bon modèle : accès nominatif, à la demande, limité aux équipements nécessaires, via un point de passage unique qui authentifie, filtre et enregistre.",
+      "example": "Incident d'Oldsmar (2021, station de traitement d'eau aux États-Unis) : un logiciel de prise en main à distance permanent aurait été utilisé pour modifier la consigne de soude.",
+      "command": "# Bastion : enregistrement des sessions, workflow d'approbation, MFA, comptes nominatifs",
+      "pitfall": "Laisser des accès d'intégrateur ouverts « au cas où » après la mise en service.",
+      "followup": "Comment l'exploitation peut-elle couper immédiatement un accès distant en cours ?",
+      "skills": ["Accès distants", "OT Security"], "sources": ["ANSSI - Mesures détaillées pour les systèmes industriels", "CISA - Alert AA21-042A"]
+    },
+    {
+      "id": "ot-2-05", "subdomain": "Réseaux industriels", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Pourquoi les scans réseau actifs (nmap agressif) sont-ils risqués sur un réseau de contrôle en production ?",
+      "choices": [
+        {"text": "Certains automates anciens ont des piles réseau fragiles et peuvent planter ou se mettre en défaut face à des paquets inattendus", "correct": true, "why": "Des arrêts de process ont été causés par de simples scans."},
+        {"text": "Les scans sont illégaux même sur son propre réseau", "why": "Ils sont légaux avec autorisation, mais risqués en OT."},
+        {"text": "Les automates n'ont pas d'adresse IP", "why": "Beaucoup en ont une."},
+        {"text": "Aucun risque", "why": "Faux."}
+      ],
+      "expected": "Risque de déni de service involontaire sur des équipements fragiles.",
+      "explanation": "En OT, l'inventaire se fait de préférence de manière passive (analyse d'une copie du trafic via port miroir/TAP) ou par interrogation contrôlée avec les protocoles natifs, en accord avec l'exploitation, éventuellement lors d'un arrêt programmé.",
+      "example": "Un scan de ports a provoqué l'arrêt d'automates dans plusieurs retours d'expérience publiés (NIST SP 800-82).",
+      "command": "# Inventaire passif : port SPAN/TAP + outil d'analyse (Zeek avec analyseurs ICS, sondes OT dédiées)",
+      "pitfall": "Lancer un scan de vulnérabilités IT standard sur le réseau de contrôle.",
+      "followup": "Quels avantages et limites présente l'inventaire passif ?",
+      "skills": ["Inventaire OT", "Réseaux industriels"], "sources": ["NIST SP 800-82r3"]
+    },
+    {
+      "id": "ot-3-01", "subdomain": "Modbus TCP", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Dans une capture du réseau de contrôle, tu observes ces requêtes Modbus. Laquelle doit retenir ton attention en priorité ?",
+      "context": "10.10.2.10 → 10.10.1.20  Func 3  Read Holding Registers  addr 0   qty 10\n10.10.2.10 → 10.10.1.20  Func 1  Read Coils              addr 0   qty 16\n10.10.3.55 → 10.10.1.20  Func 6  Write Single Register    addr 12  value 0\n10.10.2.10 → 10.10.1.20  Func 3  Read Holding Registers  addr 0   qty 10",
+      "choices": [
+        {"text": "L'écriture (code 6) depuis 10.10.3.55, une source différente du SCADA habituel (10.10.2.10)", "correct": true, "why": "Écriture depuis une source inhabituelle : à investiguer immédiatement."},
+        {"text": "Les lectures de registres répétées du SCADA", "why": "C'est le fonctionnement normal du polling."},
+        {"text": "La lecture des bobines", "why": "Lecture habituelle."},
+        {"text": "Aucune, tout est normal", "why": "Une écriture depuis une source inconnue n'est pas normale."}
+      ],
+      "expected": "L'écriture Modbus (FC6) depuis une source inhabituelle.",
+      "explanation": "Codes fonction : 1/2/3/4 = lectures ; 5/6/15/16 = écritures ; 8 = diagnostic ; 43 = identification. Une base de référence (qui parle à qui, avec quels codes) permet de détecter les écarts. Une écriture depuis un hôte qui n'est pas un poste de supervision ou d'ingénierie autorisé est un événement critique.",
+      "example": "Le registre 12 contient la consigne de débit de la pompe P-101 : la valeur 0 l'arrête.",
+      "command": "# Wireshark : modbus.func_code >= 5 && modbus.func_code <= 16\n# Zeek : modbus.log",
+      "pitfall": "Bloquer brutalement le trafic suspect sans évaluer l'impact sur le process.",
+      "followup": "Comment un pare-feu industriel peut-il n'autoriser que les codes de lecture depuis certaines sources ?",
+      "skills": ["Modbus", "Détection d'anomalies"], "sources": ["Modbus Application Protocol Specification V1.1b3"]
+    },
+    {
+      "id": "ot-3-02", "subdomain": "Détection d'anomalies", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Pourquoi la détection par liste blanche / comportement est-elle particulièrement efficace sur un réseau de contrôle industriel ?",
+      "choices": [
+        {"text": "Les communications OT sont très stables et prévisibles (mêmes équipements, mêmes protocoles, mêmes cycles) : tout écart est significatif", "correct": true, "why": "Faible variabilité → faible taux de faux positifs."},
+        {"text": "Parce que les attaques OT utilisent toujours des virus connus", "why": "Les attaques OT réutilisent souvent des fonctions légitimes."},
+        {"text": "Parce que les automates ont un antivirus intégré", "why": "Faux."},
+        {"text": "Parce qu'Internet est accessible depuis l'OT", "why": "Il ne devrait pas l'être."}
+      ],
+      "expected": "Trafic OT déterministe → la base de référence rend les anomalies visibles.",
+      "explanation": "Contrairement à l'IT où les usages changent sans cesse, un réseau de contrôle répète les mêmes échanges. Une sonde apprend la référence (actifs, flux, codes fonction, fréquences) puis alerte sur tout nouvel hôte, nouveau flux, téléchargement de programme automate ou commande inhabituelle.",
+      "example": "Alerte : « nouvelle session de programmation (download) vers l'automate PLC-03 depuis un poste non référencé ».",
+      "command": "# Outils : sondes de détection OT, Zeek + analyseurs ICS, Suricata avec règles Modbus/DNP3",
+      "pitfall": "Apprendre la référence pendant une période anormale (maintenance, attaque en cours).",
+      "followup": "Quels événements OT doivent déclencher une alerte immédiate même s'ils sont « légitimes » (ex. changement de programme automate) ?",
+      "skills": ["Détection d'anomalies", "OT Security"], "sources": ["NIST SP 800-82r3 — 6.2"]
+    },
+    {
+      "id": "ot-3-03", "subdomain": "Segmentation industrielle", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Voici les règles d'un pare-feu entre le réseau de gestion (IT 10.1.0.0/16) et le réseau de supervision (OT 10.10.2.0/24). Laquelle pose un problème grave ?",
+      "context": "1  permit tcp 10.1.5.20 → 10.10.2.30 port 443      # consultation historian miroir\n2  permit tcp 10.1.0.0/16 → 10.10.2.0/24 port 3389  # « maintenance »\n3  permit udp 10.10.2.0/24 → 10.1.0.10 port 123    # NTP\n4  deny ip any any log",
+      "choices": [
+        {"text": "La règle 2 : tout le réseau IT peut ouvrir des sessions RDP vers toute la supervision", "correct": true, "why": "Un poste IT compromis (rançongiciel) atteint directement la supervision."},
+        {"text": "La règle 1", "why": "Flux précis vers un miroir, cohérent."},
+        {"text": "La règle 3", "why": "La synchronisation horaire est nécessaire ; à restreindre à la source NTP."},
+        {"text": "La règle 4", "why": "Refus final journalisé : bonne pratique."}
+      ],
+      "expected": "La règle 2 (RDP depuis tout l'IT vers toute la supervision).",
+      "explanation": "Les rançongiciels se propagent via RDP et SMB. L'accès de maintenance doit passer par un bastion en DMZ industrielle, avec MFA, et être limité aux machines et horaires nécessaires. Idéalement, la règle 1 viserait un historian miroir en DMZ plutôt qu'un serveur dans la zone OT.",
+      "example": "Plusieurs attaques par rançongiciel ont arrêté des usines par propagation depuis l'IT vers des postes de supervision Windows.",
+      "command": "# Remplacer la règle 2 par : bastion DMZ (10.20.0.5) → postes de supervision listés, port 3389, avec MFA sur le bastion",
+      "pitfall": "Créer des règles larges « temporaires » pour la maintenance.",
+      "followup": "Pourquoi placer l'historian consultable par l'IT dans la DMZ plutôt que dans la zone OT ?",
+      "skills": ["Segmentation", "Filtrage OT"], "sources": ["IEC 62443-3-3 SR 5.1", "ANSSI - Cybersécurité des systèmes industriels, mesures détaillées"]
+    },
+    {
+      "id": "ot-3-04", "subdomain": "IEC 61850", "level": 3, "type": "single_choice", "format": "single",
+      "prompt": "Dans un poste électrique IEC 61850, quelle particularité des messages GOOSE complique leur sécurisation ?",
+      "choices": [
+        {"text": "Ce sont des messages multicast de couche 2 à très faible latence (quelques ms) : chiffrement et inspection classiques sont difficiles", "correct": true, "why": "Contraintes temps réel des protections électriques."},
+        {"text": "Ils passent par Internet", "why": "Ils restent sur le LAN du poste."},
+        {"text": "Ils utilisent HTTP", "why": "Ils sont transportés directement sur Ethernet."},
+        {"text": "Ils sont toujours chiffrés", "why": "Ils ne le sont généralement pas ; IEC 62351-6 définit une authentification."}
+      ],
+      "expected": "Messages GOOSE : multicast Ethernet temps réel, non routés, sans authentification par défaut.",
+      "explanation": "IEC 61850 structure la communication des postes électriques : MMS (supervision, client-serveur), GOOSE et Sampled Values (temps réel, multicast couche 2). Un message GOOSE falsifié pourrait déclencher l'ouverture d'un disjoncteur. IEC 62351 définit des mécanismes de sécurité (authentification GOOSE), dont le déploiement reste limité.",
+      "example": "Protection : segmentation par VLAN du bus de poste, contrôle des ports physiques, détection d'anomalies GOOSE (numéros de séquence, sources).",
+      "command": "# Wireshark : filtre goose ; vérifier stNum/sqNum et l'adresse MAC source",
+      "pitfall": "Considérer le bus de poste comme physiquement inaccessible donc sûr.",
+      "followup": "Comment les champs stNum et sqNum permettent-ils de détecter une injection GOOSE ?",
+      "skills": ["IEC 61850", "Énergie"], "sources": ["IEC 61850-8-1", "IEC 62351-6"]
+    },
+    {
+      "id": "ot-3-05", "subdomain": "Sécurité des infrastructures critiques", "level": 3, "type": "single_choice", "format": "single",
+      "prompt": "Qu'a démontré l'attaque Stuxnet (révélée en 2010) pour la sécurité industrielle ?",
+      "choices": [
+        {"text": "Qu'un logiciel malveillant peut modifier la logique d'automates pour endommager physiquement des équipements tout en affichant des valeurs normales aux opérateurs", "correct": true, "why": "Sabotage des centrifugeuses et falsification des mesures affichées."},
+        {"text": "Que les réseaux isolés (air gap) sont impossibles à attaquer", "why": "Stuxnet a franchi l'isolement, notamment par clés USB."},
+        {"text": "Que les automates ne peuvent pas être reprogrammés", "why": "C'est justement ce qui a été fait."},
+        {"text": "Qu'il suffit d'un antivirus", "why": "Il exploitait plusieurs vulnérabilités inconnues (0-day)."}
+      ],
+      "expected": "Sabotage physique via modification de la logique automate et masquage aux opérateurs ; franchissement de l'air gap.",
+      "explanation": "Stuxnet a ciblé des automates Siemens S7 pilotant des centrifugeuses : il modifiait les vitesses tout en rejouant des valeurs normales vers la supervision. Leçons : l'air gap n'est pas absolu (USB, portables d'ingénierie), il faut contrôler l'intégrité des programmes automates et disposer de mesures de sûreté indépendantes.",
+      "example": "Mesure : comparaison périodique du programme des automates avec une référence signée et stockée hors ligne.",
+      "command": "# Contrôles : gestion des médias amovibles, intégrité des programmes automates, postes d'ingénierie durcis",
+      "pitfall": "Faire une confiance absolue à ce qu'affiche l'IHM.",
+      "followup": "Pourquoi les systèmes instrumentés de sécurité (SIS) doivent-ils être indépendants du système de contrôle ?",
+      "skills": ["Culture OT", "Menaces ICS"], "sources": ["Langner, To Kill a Centrifuge (2013)", "MITRE ATT&CK for ICS"]
+    },
+    {
+      "id": "ot-4-01", "subdomain": "Détection d'anomalies", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "La sonde de détection OT signale un nouveau poste Windows (10.10.2.77) qui interroge en Modbus tous les automates du réseau de supervision, la nuit. Que fais-tu ?",
+      "rubric": [
+        {"label": "Ne pas couper brutalement : évaluer l'impact process avec l'exploitation", "weight": 3, "any": ["exploitation", "impact", "process", "sans perturber", "coordination", "responsable de production"]},
+        {"label": "Identifier le poste (inventaire, MAC, switch/port, propriétaire)", "weight": 2, "any": ["identifier", "mac", "port du switch", "proprietaire", "inventaire", "localiser"]},
+        {"label": "Vérifier s'il s'agit d'une intervention autorisée (planning, intégrateur)", "weight": 2, "any": ["autorise", "planning", "intervention", "integrateur", "maintenance prevue"]},
+        {"label": "Analyser les échanges : lectures seules ou écritures/programmation ?", "weight": 2, "any": ["lecture", "ecriture", "code fonction", "programmation", "write"]},
+        {"label": "Contenir de façon maîtrisée (isoler le port, filtrage) si non autorisé, et préserver les preuves", "weight": 2, "any": ["isoler", "contenir", "filtr", "preuve", "capture"]}
+      ],
+      "min_words": 40,
+      "expected": "Prévenir immédiatement l'exploitation (sans action brutale qui pourrait perturber le process). Identifier le poste : MAC, switch et port, inventaire, personne responsable. Vérifier s'il s'agit d'une intervention autorisée (intégrateur, maintenance). Analyser les échanges : simples lectures (reconnaissance) ou écritures/commandes de programmation (critique). S'il n'est pas autorisé : isoler le port de façon coordonnée, conserver captures et journaux, examiner le poste (comment est-il arrivé là ? clé USB, portable d'intervenant), déclencher la procédure d'incident.",
+      "explanation": "En OT, la réponse doit protéger le process autant que le système d'information : une coupure réseau mal choisie peut faire perdre la supervision d'une installation en marche. L'énumération systématique de tous les automates évoque une reconnaissance (outil d'inventaire ou attaquant).",
+      "example": "C'était le portable d'un sous-traitant branché pour une mise à jour de l'IHM, avec un outil d'inventaire lancé par défaut — non planifié, donc non conforme.",
+      "command": "# Localiser : show mac address-table | include <MAC> ; captures : modbus.func_code",
+      "pitfall": "Débrancher le switch de supervision pour stopper le poste suspect.",
+      "followup": "Quelles règles d'admission des équipements nomades sur le réseau OT mettrais-tu en place ?",
+      "time": 300,
+      "skills": ["Réponse à incident OT", "Détection"], "sources": ["NIST SP 800-82r3", "MITRE ATT&CK for ICS T0846"]
+    },
+    {
+      "id": "ot-4-02", "subdomain": "OT Security", "level": 4, "type": "reasoning", "format": "rubric",
+      "prompt": "Le fournisseur d'un logiciel SCADA publie un correctif de sécurité critique. Le site tourne 24 h/24. Comment gères-tu son application ?",
+      "rubric": [
+        {"label": "Évaluer le risque réel (exposition, exploitabilité, mesures compensatoires)", "weight": 2, "any": ["evaluer", "risque", "exposition", "exploitab", "compensatoire"]},
+        {"label": "Validation de compatibilité par le fournisseur/intégrateur", "weight": 2, "any": ["compatib", "fournisseur", "integrateur", "qualifi", "valide"]},
+        {"label": "Tester sur une plateforme de test/redondante", "weight": 2, "any": ["test", "plateforme", "maquette", "redondan", "serveur de secours"]},
+        {"label": "Planifier avec l'exploitation (fenêtre, redondance, mode dégradé)", "weight": 2, "any": ["planifi", "fenetre", "arret programme", "exploitation", "mode degrade"]},
+        {"label": "Sauvegarde et plan de retour arrière", "weight": 1, "any": ["sauvegarde", "retour arriere", "rollback", "image"]},
+        {"label": "Mesures compensatoires en attendant (filtrage, surveillance)", "weight": 1, "any": ["en attendant", "compensatoire", "filtrage", "surveillance renforcee"]}
+      ],
+      "min_words": 40,
+      "expected": "Évaluer l'exposition réelle (le composant est-il joignable ? depuis où ?), appliquer des mesures compensatoires immédiates (restriction des flux, surveillance renforcée). Obtenir la validation de compatibilité du fournisseur/intégrateur, tester sur une maquette ou sur le serveur redondant, sauvegarder (images), planifier avec l'exploitation dans une fenêtre adaptée (basculement sur le serveur de secours), appliquer, vérifier le fonctionnement, documenter.",
+      "explanation": "En OT, le correctif lui-même peut provoquer un arrêt. Le compromis entre risque cyber et risque d'exploitation se décide avec l'exploitant. Les architectures redondantes (serveurs SCADA en paire) permettent de patcher un nœud à la fois.",
+      "example": "Serveur SCADA B mis à jour et validé pendant que A assure la supervision, puis bascule et mise à jour de A.",
+      "command": "# Suivre les avis : CERT-FR, CISA ICS advisories, bulletins du fournisseur",
+      "pitfall": "Appliquer le correctif directement en production comme sur un poste bureautique, ou ne jamais l'appliquer « parce que c'est de l'OT ».",
+      "followup": "Quelles mesures compensatoires si le correctif ne peut être appliqué avant 6 mois ?",
+      "time": 300,
+      "skills": ["Gestion des correctifs OT", "Gestion du risque"], "sources": ["IEC 62443-2-3 (patch management)"]
+    },
+    {
+      "id": "ot-4-03", "subdomain": "Supervision", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Les postes de supervision Windows d'une station de traitement de l'eau tournent sous Windows 7, sans antivirus, avec un compte administrateur partagé. Le remplacement n'est prévu que dans deux ans. Quelles mesures prends-tu dès maintenant ?",
+      "rubric": [
+        {"label": "Isoler fortement ces postes (segmentation, aucun accès Internet/IT)", "weight": 3, "any": ["isoler", "segment", "pas d'internet", "aucun acces", "vlan", "pare-?feu"]},
+        {"label": "Liste blanche applicative / durcissement (désactiver USB, services inutiles)", "weight": 2, "any": ["liste blanche", "applocker", "whitelist", "usb", "durciss", "services inutiles"]},
+        {"label": "Comptes nominatifs, suppression du compte partagé, mots de passe changés", "weight": 2, "any": ["nominatif", "compte partage", "mot de passe", "comptes individuels"]},
+        {"label": "Surveillance (détection réseau passive, journaux)", "weight": 1, "any": ["surveill", "detection", "sonde", "journaux"]},
+        {"label": "Sauvegardes/images des postes et procédure de restauration", "weight": 2, "any": ["sauvegarde", "image", "restaur"]},
+        {"label": "Gérer comme un risque accepté documenté avec plan de remplacement", "weight": 1, "any": ["risque", "document", "plan de remplacement", "derogation"]}
+      ],
+      "min_words": 40,
+      "expected": "Mesures compensatoires : isoler ces postes dans une zone dédiée sans accès Internet ni IT, flux limités aux automates et serveurs nécessaires ; durcissement (liste blanche d'applications, ports USB bloqués ou kiosque de décontamination, services inutiles désactivés) ; comptes nominatifs pour les opérateurs, suppression du compte administrateur partagé ; sauvegardes/images testées pour restaurer rapidement ; surveillance passive du réseau ; documenter le risque résiduel, le faire accepter par la direction et suivre le plan de remplacement.",
+      "explanation": "Les systèmes obsolètes sont fréquents en OT. Quand on ne peut pas les mettre à jour, on réduit leur exposition et on prépare leur restauration : c'est la logique des mesures compensatoires de l'IEC 62443.",
+      "example": "Une borne de décontamination USB en entrée de site analyse tout support avant usage en zone OT.",
+      "command": "# Inventaire des flux nécessaires avant de filtrer (capture passive)",
+      "pitfall": "Installer un antivirus récent incompatible sans validation du fournisseur SCADA.",
+      "followup": "Comment justifier auprès de la direction le budget d'un remplacement anticipé ?",
+      "time": 300,
+      "skills": ["Systèmes obsolètes", "Mesures compensatoires"], "sources": ["ANSSI - Cybersécurité des systèmes industriels, méthode de classification"]
+    },
+    {
+      "id": "ot-4-04", "subdomain": "Réseaux industriels", "level": 4, "type": "reasoning", "format": "single",
+      "prompt": "Un responsable affirme : « Notre réseau industriel est air-gapped, il n'y a donc aucun risque cyber. » Quelle est la meilleure réponse ?",
+      "choices": [
+        {"text": "L'isolement réduit le risque mais ne l'élimine pas : clés USB, portables d'intervenants, accès distants oubliés, connexions cellulaires des équipements ; il faut le vérifier et le compléter", "correct": true, "why": "L'air gap réel est rare et franchissable."},
+        {"text": "C'est exact, aucune mesure n'est nécessaire", "why": "Stuxnet a franchi un air gap."},
+        {"text": "Il faut connecter le réseau à Internet pour le mettre à jour", "why": "Ce serait pire."},
+        {"text": "L'air gap n'existe pas en industrie", "why": "Il existe parfois, mais rarement de façon totale."}
+      ],
+      "expected": "Vérifier l'isolement réel (cartographie, connexions cachées) et maîtriser les vecteurs restants (médias amovibles, intervenants, maintenance).",
+      "explanation": "Les audits révèlent souvent des connexions inattendues : modem 4G d'un fournisseur, double carte réseau sur un poste, accès distant de maintenance. Et les données doivent bien entrer (mises à jour, programmes) : chaque transfert est un vecteur.",
+      "example": "Un routeur 4G installé par un constructeur pour la télémaintenance d’une éolienne, inconnu de l'équipe IT.",
+      "command": "# Vérifications : cartographie physique, recherche de passerelles, analyse passive du trafic sortant",
+      "pitfall": "Ne jamais vérifier l'affirmation d'isolement.",
+      "followup": "Quelles mesures pour les échanges de fichiers vers un réseau isolé (station blanche, diode) ?",
+      "skills": ["Air gap", "Gestion du risque"], "sources": ["NIST SP 800-82r3"]
+    },
+    {
+      "id": "ot-5-01", "subdomain": "Segmentation industrielle", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Conçois l'architecture réseau sécurisée d'une usine de traitement de l'eau : automates des différentes chaînes, supervision SCADA, historian, postes d'ingénierie, accès distants des intégrateurs, lien avec le SI de l'entreprise.",
+      "rubric": [
+        {"label": "Zonage selon Purdue/IEC 62443 (contrôle, supervision, DMZ industrielle, IT)", "weight": 3, "any": ["purdue", "62443", "zone", "niveau", "dmz"]},
+        {"label": "Pas de flux direct IT ↔ OT : historian miroir, relais en DMZ", "weight": 2, "any": ["miroir", "pas de flux direct", "relais", "dmz", "diode"]},
+        {"label": "Accès distants via bastion en DMZ avec MFA et enregistrement", "weight": 2, "any": ["bastion", "mfa", "enregistr", "acces distant"]},
+        {"label": "Segmentation par chaîne de process/criticité, filtrage protocolaire (DPI industriel)", "weight": 2, "any": ["par chaine", "criticite", "dpi", "inspection", "codes fonction", "filtrage protocolaire"]},
+        {"label": "Postes d'ingénierie dédiés et durcis, gestion des médias amovibles", "weight": 1, "any": ["poste d'ingenierie", "durci", "usb", "media", "station blanche"]},
+        {"label": "Détection passive et journalisation centralisée", "weight": 1, "any": ["detection", "sonde", "journalis", "siem"]},
+        {"label": "SIS indépendant du réseau de contrôle", "weight": 1, "any": ["sis", "surete", "systeme instrumente", "independant"]}
+      ],
+      "min_words": 60,
+      "expected": "Niveaux 0-1 : capteurs et automates, segmentés par chaîne de process (pré-traitement, déminéralisation, distribution) ; niveau 2 : SCADA, IHM, historian local dans une zone supervision ; niveau 3 : postes d'ingénierie dédiés et durcis, serveurs de site ; niveau 3.5 : DMZ industrielle avec historian miroir, bastion d'accès distant (MFA, enregistrement, accès sur demande), serveurs de mise à jour/antivirus, station blanche pour les médias ; niveaux 4-5 : SI d'entreprise. Pare-feux entre chaque niveau avec inspection des protocoles industriels (lecture seule depuis la supervision quand c'est possible), aucun flux direct IT↔OT, détection passive sur les miroirs de ports, journaux centralisés, systèmes instrumentés de sécurité (SIS) indépendants.",
+      "explanation": "La défense en profondeur OT combine zonage, conduits filtrés, contrôle des accès humains et détection, tout en garantissant que les fonctions de sûreté ne dépendent pas du réseau de contrôle. L'objectif est qu'une compromission de l'IT ne puisse pas se propager jusqu'au process.",
+      "example": "Conduit supervision → chaîne déminéralisation : seul le SCADA est autorisé, codes Modbus de lecture et quelques écritures listées.",
+      "command": "# Livrables : cartographie, matrice des flux zones/conduits, SL cibles par zone",
+      "pitfall": "Concevoir le réseau OT comme un réseau IT plat avec un seul pare-feu de périmètre.",
+      "followup": "Où placer la sonde de détection pour voir les commandes vers les automates ?",
+      "time": 600,
+      "skills": ["Architecture OT", "IEC 62443", "Segmentation"], "sources": ["IEC 62443-3-2", "ANSSI - Cybersécurité des systèmes industriels, mesures détaillées"]
+    },
+    {
+      "id": "ot-5-02", "subdomain": "IEC 62443", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Explique comment conduire une analyse de risque cyber d'un système industriel selon l'IEC 62443-3-2, et ce qu'elle produit.",
+      "rubric": [
+        {"label": "Définir le périmètre du système sous considération (SuC) et inventorier", "weight": 2, "any": ["perimetre", "system under consideration", "suc", "inventaire"]},
+        {"label": "Évaluation de risque initiale (pire cas, conséquences sûreté/environnement/production)", "weight": 2, "any": ["risque initial", "pire cas", "consequence", "impact", "high-level"]},
+        {"label": "Partitionner en zones et conduits", "weight": 2, "any": ["zones", "conduits"]},
+        {"label": "Analyse détaillée des menaces/vulnérabilités par zone", "weight": 2, "any": ["menace", "vulnerabilit", "analyse detaillee", "scenario"]},
+        {"label": "Fixer les niveaux de sécurité cibles (SL-T) et les exigences (62443-3-3)", "weight": 2, "any": ["sl-t", "niveau de securite cible", "sl cible", "security level", "62443-3-3", "exigences"]},
+        {"label": "Documenter et faire valider (risque résiduel, propriétaire)", "weight": 1, "any": ["document", "valid", "residuel", "proprietaire"]}
+      ],
+      "min_words": 50,
+      "expected": "1) Identifier le système sous considération et ses actifs ; 2) évaluation initiale de haut niveau des conséquences du pire cas (sûreté, environnement, production, réglementaire) ; 3) partition en zones et conduits ; 4) comparer le risque initial au seuil de tolérance ; 5) analyse détaillée par zone : menaces, vulnérabilités, conséquences, probabilité, mesures existantes ; 6) définir le niveau de sécurité cible (SL-T 1 à 4) de chaque zone/conduit et en déduire les exigences (62443-3-3) ; 7) documenter, faire accepter le risque résiduel par le propriétaire de l'actif. Produit : cartographie zones/conduits, SL cibles, exigences, registre des risques.",
+      "explanation": "La méthode relie les mesures techniques aux conséquences physiques et métier. Les SL cibles servent ensuite à spécifier les achats (composants 62443-4-2) et à vérifier la conformité du système livré.",
+      "example": "Zone dosage chimique : conséquence du pire cas = surdosage de soude dans l'eau potable → SL-T 3.",
+      "command": "# Livrables : registre des risques, diagramme zones/conduits, tableau SL-T, plan de traitement",
+      "pitfall": "Fixer le même niveau de sécurité pour toutes les zones sans analyse des conséquences.",
+      "followup": "Quelle différence entre SL-T (cible), SL-C (capacité) et SL-A (atteint) ?",
+      "time": 480,
+      "skills": ["IEC 62443", "Analyse de risque"], "sources": ["IEC 62443-3-2"]
+    },
+    {
+      "id": "ot-5-03", "subdomain": "Sécurité des infrastructures critiques", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Analyse le scénario d'attaque suivant contre une station d'eau et propose une défense pour chaque étape : phishing d'un ingénieur → accès VPN avec ses identifiants → rebond vers le poste d'ingénierie → modification de la consigne de dosage de soude dans l'automate.",
+      "rubric": [
+        {"label": "Phishing : sensibilisation, filtrage, MFA résistante au phishing", "weight": 2, "any": ["sensibilis", "filtrage", "mfa", "fido"]},
+        {"label": "VPN : MFA, accès restreint, pas d'accès direct à l'OT", "weight": 2, "any": ["vpn", "mfa", "restreint", "bastion", "pas d'acces direct"]},
+        {"label": "Rebond : segmentation, poste d'ingénierie isolé, comptes séparés", "weight": 2, "any": ["segment", "isole", "rebond", "comptes separes", "pare-?feu"]},
+        {"label": "Automate : protection en écriture / mode RUN verrouillé, contrôle d'intégrité", "weight": 2, "any": ["protection en ecriture", "cle", "mode run", "verrou", "integrite", "mot de passe automate"]},
+        {"label": "Process : limites physiques/logiques des consignes, alarmes, SIS", "weight": 2, "any": ["limite", "plage", "alarme", "sis", "seuil", "borne"]},
+        {"label": "Détection : alertes sur écritures/changements de consigne inhabituels", "weight": 1, "any": ["detection", "alerte", "sonde", "surveill"]}
+      ],
+      "min_words": 60,
+      "expected": "Phishing → sensibilisation, filtrage, MFA résistante au phishing (FIDO2). VPN → MFA, accès limités, aucun accès direct au réseau de contrôle, détection des connexions inhabituelles. Rebond → le VPN aboutit à un bastion en DMZ, pas au poste d'ingénierie ; le poste d'ingénierie est isolé, accessible uniquement sur demande validée. Automate → protection en écriture (sélecteur RUN/PROG, mot de passe), contrôle d'intégrité des programmes. Process → bornes de consigne codées dans l'automate et l'IHM, alarmes de qualité, système de sûreté indépendant (SIS, limites mécaniques de la pompe doseuse). Détection → alertes sur toute écriture de consigne hors plage ou hors horaire.",
+      "explanation": "Les défenses doivent couvrir chaque étape de la chaîne (logique de « kill chain ») et inclure des barrières physiques/process indépendantes de l'informatique : même une attaque réussie ne doit pas pouvoir produire un état dangereux.",
+      "example": "À Oldsmar (2021), un opérateur a vu la consigne de soude passer d'environ 100 ppm à plus de 11 000 ppm et l'a corrigée ; d'autres barrières (analyseurs, délais de distribution) existaient aussi.",
+      "command": "# Vérifier : bornes de consigne dans le programme automate, pas uniquement dans l'IHM",
+      "pitfall": "Limiter la consigne seulement dans l'IHM : une commande réseau directe vers l'automate contourne cette limite.",
+      "followup": "Pourquoi une limite de consigne doit-elle aussi être implémentée dans l'automate ?",
+      "time": 480,
+      "skills": ["Chaîne d'attaque OT", "Défense en profondeur", "Eau"], "sources": ["CISA Alert AA21-042A", "MITRE ATT&CK for ICS"]
+    },
+    {
+      "id": "ot-6-01", "subdomain": "Stations de traitement de l'eau", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es ingénieur cybersécurité industrielle. Une station de traitement de l'eau présente des communications anormales entre le réseau de supervision et le réseau de contrôle (nouveaux flux, écritures Modbus nocturnes). Propose une démarche d'investigation et de sécurisation sans perturber le fonctionnement industriel.",
+      "rubric": [
+        {"label": "Coordination avec l'exploitation et la sûreté avant toute action", "weight": 3, "any": ["exploitation", "chef de quart", "surete", "responsable", "coordination", "operateurs"]},
+        {"label": "Vérifier l'état du process et les valeurs (consignes, mesures, contrôles locaux)", "weight": 2, "any": ["consigne", "valeurs", "etat du process", "mesures", "verifier le process", "controle local", "terrain"]},
+        {"label": "Observation passive : captures miroir/TAP, journaux, sonde (pas de scan actif)", "weight": 3, "any": ["passi", "miroir", "span", "tap", "capture", "pas de scan"]},
+        {"label": "Identifier les sources, codes fonction, registres visés, chronologie", "weight": 2, "any": ["source", "code fonction", "registre", "chronologie", "timeline", "ecriture"]},
+        {"label": "Comparer avec la référence : programmes automates, configurations, comptes, changements", "weight": 2, "any": ["reference", "integrite", "programme", "comparer", "changement", "baseline"]},
+        {"label": "Confinement progressif et réversible (filtrage ciblé, mode manuel/local si besoin)", "weight": 2, "any": ["progressi", "reversible", "filtrage cible", "mode manuel", "mode local", "confin"]},
+        {"label": "Sécurisation durable : segmentation, accès, détection, procédure, retour d'expérience", "weight": 2, "any": ["segmentation", "durable", "retour d'experience", "retex", "procedure", "plan d'action"]},
+        {"label": "Notifications réglementaires / autorités (ANSSI, ARS, CERT)", "weight": 1, "any": ["anssi", "ars", "cert", "autorite", "notification", "nis"]}
+      ],
+      "penalties": [{"pattern": "(couper|debrancher|eteindre) (tout|le reseau|les automates|le scada)", "malus": 0.2, "hint": "Couper brutalement le réseau ou les automates peut provoquer une perte de contrôle du process."},
+                    {"pattern": "nmap|scan actif|scanner le reseau de controle", "malus": 0.1, "hint": "Les scans actifs sont à proscrire sur un réseau de contrôle en production."}],
+      "min_words": 100,
+      "expected": "1) Alerter et associer immédiatement l'exploitation, le responsable sûreté et la direction : la priorité est la sûreté sanitaire et la continuité. 2) Vérifier l'état réel du process : consignes (dosages, seuils) comparées aux valeurs de référence, mesures confirmées par des instruments locaux/analyses de laboratoire, possibilité de basculer en mode manuel/local si une manipulation est suspectée. 3) Observer passivement : captures sur port miroir/TAP, journaux des pare-feux, de la sonde OT, de l'historian, des postes SCADA ; aucun scan actif. 4) Analyser : quelles sources, quels codes fonction (écritures 5/6/15/16, programmation), quels registres, quelle chronologie ; corréler avec les accès distants, interventions planifiées, comptes utilisés. 5) Vérifier l'intégrité : programmes automates comparés à la référence, configurations SCADA, comptes. 6) Confiner de manière progressive et réversible, en accord avec l'exploitation : bloquer la source illégitime, restreindre le conduit supervision→contrôle aux seuls flux autorisés, couper les accès distants non indispensables. 7) Notifier (CERT-FR/ANSSI pour un opérateur régulé, ARS si impact sanitaire possible). 8) Sécurisation durable : matrice de flux, filtrage protocolaire, bastion pour les accès, détection permanente, procédures, exercices, retour d'expérience.",
+      "explanation": "En OT, l'investigation est contrainte par la sûreté : chaque action doit être décidée avec ceux qui conduisent le process. La démarche privilégie l'observation passive, la vérification physique des valeurs (on ne fait pas confiance à l'IHM seule) et un confinement réversible. La sécurisation durable découle des enseignements de l'incident.",
+      "example": "Analyse : écritures FC6 nocturnes sur le registre de consigne de soude depuis un poste d'ingénierie, via un accès distant d'intégrateur resté ouvert. Mesures : consigne vérifiée et restaurée, accès coupé, mot de passe automate activé, bornes de consigne ajoutées dans le programme, accès distants via bastion avec approbation.",
+      "command": "# Capture passive : tcpdump -ni <port_miroir> -w ot-$(date +%F).pcap 'tcp port 502'\n# Analyse : tshark -r ot.pcap -Y 'modbus.func_code >= 5' -T fields -e frame.time -e ip.src -e modbus.func_code -e modbus.reference_num",
+      "pitfall": "Isoler brutalement le réseau de contrôle et perdre la supervision d'une installation en fonctionnement, ou à l'inverse faire confiance aux valeurs affichées sans contrôle terrain.",
+      "followup": "Quels critères te feraient décider de passer la station en conduite manuelle locale ?",
+      "time": 1200,
+      "skills": ["Réponse à incident OT", "Modbus", "Sûreté", "Méthodologie"], "sources": ["NIST SP 800-82r3", "ANSSI - Cybersécurité des systèmes industriels", "CISA - Water and Wastewater Sector resources"]
+    },
+    {
+      "id": "ot-6-02", "subdomain": "IEC 62443", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Une collectivité lance la construction d'une nouvelle usine de déminéralisation. Tu rédiges les exigences cybersécurité du cahier des charges pour l'intégrateur. Que demandes-tu ?",
+      "rubric": [
+        {"label": "Référentiel : IEC 62443 (SL cibles par zone), conformité des composants (4-2) et du processus fournisseur (4-1, 2-4)", "weight": 3, "any": ["62443", "sl", "niveau de securite", "4-2", "4-1", "2-4"]},
+        {"label": "Livrables : architecture zones/conduits, matrice de flux, inventaire, documentation", "weight": 2, "any": ["architecture", "matrice", "inventaire", "documentation", "livrable", "zones"]},
+        {"label": "Durcissement : comptes nominatifs, suppression des comptes par défaut, services inutiles", "weight": 2, "any": ["durciss", "comptes par defaut", "nominatif", "mots de passe par defaut", "services inutiles"]},
+        {"label": "Accès distants encadrés (bastion, MFA, pas d'accès permanent)", "weight": 2, "any": ["acces distant", "bastion", "mfa", "telemaintenance"]},
+        {"label": "Journalisation, détection et sauvegardes/restaurations des automates", "weight": 1, "any": ["journalis", "detection", "sauvegarde", "restaur"]},
+        {"label": "Gestion des vulnérabilités et correctifs sur la durée de vie (support)", "weight": 1, "any": ["vulnerabilit", "correctif", "patch", "maintien en condition", "mcs", "duree de vie", "support"]},
+        {"label": "Tests de recette sécurité (FAT/SAT) et audit avant mise en service", "weight": 2, "any": ["fat", "sat", "recette", "audit", "test d'intrusion", "pentest"]}
+      ],
+      "min_words": 80,
+      "expected": "Exiger la conformité IEC 62443 : analyse de risque (3-2) avec SL cibles par zone, exigences système (3-3), composants certifiés ou conformes 4-2, intégrateur conforme 2-4. Livrables : architecture zones/conduits, matrice des flux, inventaire complet (matériel, logiciels, versions, firmware), procédures d'exploitation sécurisée. Durcissement : suppression/modification des comptes et mots de passe par défaut, comptes nominatifs et rôles, services/ports inutiles désactivés, protection en écriture des automates. Accès distants uniquement via bastion du client avec MFA et approbation. Journalisation centralisable, compatibilité avec une sonde de détection, sauvegardes des programmes et configurations avec procédure de restauration testée. Engagement de veille et de correctifs sur la durée de vie, délais de communication des vulnérabilités. Recette : tests de sécurité en FAT et SAT, audit/test d'intrusion indépendant avant mise en service, remise de la documentation.",
+      "explanation": "La sécurité coûte beaucoup moins cher lorsqu'elle est exigée dès la conception (security by design) que lorsqu'elle est ajoutée après la mise en service. Des exigences vérifiables (livrables, tests de recette) évitent les promesses non tenues.",
+      "example": "Clause : « Aucun compte par défaut ne doit subsister à la SAT ; la vérification sera faite par un auditeur mandaté par le maître d'ouvrage. »",
+      "command": "# Annexes du CCTP : grille d'exigences 62443-3-3 par SL, plan de tests de sécurité FAT/SAT",
+      "pitfall": "Écrire une exigence vague du type « le système devra être sécurisé ».",
+      "followup": "Comment vérifier lors de la SAT que la matrice de flux est réellement appliquée ?",
+      "time": 1200,
+      "skills": ["IEC 62443", "Achats sécurisés", "Gouvernance OT"], "sources": ["IEC 62443-2-4", "IEC 62443-3-3", "IEC 62443-4-2"]
+    },
+    {
+      "id": "ot-6-03", "subdomain": "Gestion des accès industriels", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Sur un site industriel, 14 prestataires différents disposent chacun de leur propre moyen d'accès distant (TeamViewer, routeurs 4G, VPN constructeur). Tu dois reprendre le contrôle sans arrêter la maintenance. Présente ton plan.",
+      "rubric": [
+        {"label": "Inventaire exhaustif des accès (recherche technique + déclaratif)", "weight": 3, "any": ["inventaire", "recens", "cartograph", "identifier tous", "4g", "teamviewer"]},
+        {"label": "Solution centralisée : bastion/PAM en DMZ avec MFA et enregistrement", "weight": 3, "any": ["bastion", "pam", "centralis", "mfa", "enregistr"]},
+        {"label": "Processus d'approbation par l'exploitation, accès juste-à-temps", "weight": 2, "any": ["approbation", "valid", "juste-a-temps", "just in time", "sur demande", "planifi"]},
+        {"label": "Migration prestataire par prestataire, puis suppression des anciens accès", "weight": 2, "any": ["prestataire par prestataire", "progressi", "un par un", "supprim", "demonter", "retirer"]},
+        {"label": "Volet contractuel (clauses, engagement des prestataires)", "weight": 1, "any": ["contrat", "clause", "contractuel", "engagement", "plan d'assurance securite"]},
+        {"label": "Contrôle continu : détection d'accès non autorisés", "weight": 1, "any": ["detection", "controle continu", "surveill", "audit regulier"]}
+      ],
+      "min_words": 80,
+      "expected": "1) Inventaire : déclaratif auprès des prestataires + recherche technique (analyse des flux sortants, recherche de routeurs 4G, logiciels de prise en main). 2) Déployer une solution unique : bastion/PAM en DMZ industrielle, MFA, comptes nominatifs, accès limités aux équipements du prestataire, enregistrement des sessions. 3) Processus : demande d'intervention, approbation par l'exploitation, ouverture juste-à-temps, fermeture automatique. 4) Migrer prestataire par prestataire avec tests, en commençant par les plus critiques, puis démonter les anciens accès (désinstallation, retrait des modems). 5) Contractualiser : clauses de sécurité, plan d'assurance sécurité, obligation d'utiliser le bastion. 6) Surveiller : alerte sur tout flux sortant non autorisé, audits réguliers.",
+      "explanation": "Chaque accès non maîtrisé est une porte d'entrée potentielle vers le process. Centraliser donne visibilité, traçabilité et capacité de coupure, sans empêcher la maintenance, à condition d'accompagner les prestataires et de procéder progressivement.",
+      "example": "Après migration : 14 chemins d'accès inconnus remplacés par un seul point d'entrée surveillé, avec un journal complet des interventions.",
+      "command": "# Recherche technique : flux sortants inhabituels (pare-feu, sonde), ports 5938 (TeamViewer), équipements cellulaires",
+      "pitfall": "Couper tous les accès d'un coup : la maintenance s'arrête, les prestataires réinstallent des contournements.",
+      "followup": "Comment gérer une intervention d'urgence la nuit si l'approbation n'est pas joignable ?",
+      "time": 1200,
+      "skills": ["Accès distants", "Gestion de projet", "OT Security"], "sources": ["ANSSI - Recommandations sur les accès distants", "IEC 62443-2-4 SP.07"]
+    }
+  ]
+}

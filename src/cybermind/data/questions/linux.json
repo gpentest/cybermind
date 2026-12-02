@@ -1,0 +1,832 @@
+{
+  "domain": "linux",
+  "questions": [
+    {
+      "id": "lin-1-01", "subdomain": "Introduction à Linux", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le rôle principal du noyau (kernel) Linux ?",
+      "choices": [
+        {"text": "Gérer le matériel, la mémoire, les processus et fournir les appels système aux programmes", "correct": true, "why": "C'est la définition du noyau : l'intermédiaire entre le matériel et les logiciels."},
+        {"text": "Afficher le bureau graphique GNOME", "why": "GNOME est un environnement de bureau qui tourne au-dessus du noyau, en espace utilisateur."},
+        {"text": "Interpréter les commandes tapées dans le terminal", "why": "C'est le rôle du shell (bash, zsh), un programme utilisateur."},
+        {"text": "Installer les paquets logiciels", "why": "C'est le rôle du gestionnaire de paquets (APT/dpkg)."}
+      ],
+      "expected": "Le noyau gère le matériel (pilotes), la mémoire, l'ordonnancement des processus, les systèmes de fichiers et expose les appels système.",
+      "explanation": "Un système Linux se compose du noyau (espace noyau, privilégié) et de l'espace utilisateur (shell, services, bureau, applications). Les programmes ne parlent jamais directement au matériel : ils passent par des appels système (open, read, fork, execve…) que le noyau exécute.",
+      "example": "Quand tu enregistres un fichier, l'éditeur appelle write() ; le noyau choisit les blocs disque via le pilote ext4 puis le pilote NVMe.",
+      "command": "uname -r        # version du noyau\nstrace -c ls    # compter les appels système faits par ls",
+      "pitfall": "Confondre « Linux » (le noyau) et « Ubuntu » (une distribution : noyau + outils GNU + paquets + bureau).",
+      "followup": "Quelle est la différence entre espace noyau et espace utilisateur ?",
+      "skills": ["Architecture Linux"], "sources": ["man 2 intro", "https://www.kernel.org/doc/html/latest/"]
+    },
+    {
+      "id": "lin-1-02", "subdomain": "Commandes fondamentales", "level": 1, "type": "technical", "format": "text",
+      "prompt": "Quelle commande affiche le chemin absolu du répertoire courant ?",
+      "accept": ["^pwd( -[lp])?$"],
+      "expected": "pwd",
+      "explanation": "pwd (print working directory) affiche le répertoire de travail du shell. C'est utile dans un script ou après plusieurs cd pour savoir où l'on se trouve avant une commande destructive.",
+      "example": "$ cd /var/log && pwd\n/var/log",
+      "command": "pwd -P   # résout les liens symboliques (chemin physique)",
+      "pitfall": "Lancer un rm -r avec un chemin relatif sans vérifier le répertoire courant.",
+      "followup": "Que contient la variable d'environnement $PWD ?",
+      "skills": ["Navigation"], "sources": ["man 1 pwd"]
+    },
+    {
+      "id": "lin-1-03", "subdomain": "Gestion des fichiers", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Dans l'arborescence Linux, où se trouvent en général les fichiers de configuration du système ?",
+      "choices": [
+        {"text": "/etc", "correct": true, "why": "Par convention (FHS), /etc contient la configuration système : /etc/ssh/sshd_config, /etc/fstab…"},
+        {"text": "/bin", "why": "/bin contient des exécutables essentiels (sur Ubuntu, c'est un lien vers /usr/bin)."},
+        {"text": "/var", "why": "/var contient les données variables : journaux, caches, files d'attente."},
+        {"text": "/home", "why": "/home contient les répertoires personnels des utilisateurs."}
+      ],
+      "expected": "/etc",
+      "explanation": "La norme FHS (Filesystem Hierarchy Standard) organise le système : /etc (configuration), /var (données variables, logs), /usr (programmes et bibliothèques), /home (utilisateurs), /tmp (temporaire), /proc et /sys (interfaces virtuelles du noyau).",
+      "example": "Modifier le port SSH se fait dans /etc/ssh/sshd_config ; les journaux d'authentification sont dans /var/log/auth.log.",
+      "command": "ls /etc | head\nman hier",
+      "pitfall": "Modifier un fichier dans /usr/lib/systemd au lieu de créer une surcharge dans /etc/systemd : il serait écrasé par une mise à jour.",
+      "followup": "Pourquoi /proc ne contient-il pas de vrais fichiers sur le disque ?",
+      "skills": ["FHS"], "sources": ["man 7 hier", "https://refspecs.linuxfoundation.org/fhs.shtml"]
+    },
+    {
+      "id": "lin-1-04", "subdomain": "Permissions", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie la permission « x » sur un répertoire ?",
+      "choices": [
+        {"text": "Le droit de le traverser (y entrer avec cd et accéder à ses fichiers par leur nom)", "correct": true, "why": "Sur un répertoire, x = droit de traversée."},
+        {"text": "Le droit d'exécuter tous les fichiers qu'il contient", "why": "L'exécution d'un fichier dépend du x du fichier lui-même."},
+        {"text": "Le droit de lister son contenu", "why": "Lister le contenu dépend de r."},
+        {"text": "Le droit de créer des fichiers", "why": "Créer ou supprimer des entrées demande w (et x)."}
+      ],
+      "expected": "x sur un répertoire = droit de traversée.",
+      "explanation": "Sur un répertoire : r permet de lister les noms, w de créer/supprimer/renommer des entrées (avec x), x de traverser. Un répertoire en r-- permet de voir les noms mais pas d'ouvrir les fichiers ; en --x on peut ouvrir un fichier si l'on connaît son nom.",
+      "example": "chmod 711 ~ : les autres peuvent atteindre ~/public_html/index.html sans pouvoir lister ton répertoire personnel.",
+      "command": "ls -ld /home/$USER\nnamei -l /var/www/html/index.html   # droits de chaque composant du chemin",
+      "pitfall": "Penser que chmod -R 755 résout tout : cela rend aussi tous les fichiers exécutables.",
+      "followup": "Pourquoi supprimer un fichier dépend-il des droits du répertoire et non de ceux du fichier ?",
+      "skills": ["Permissions"], "sources": ["man 1 chmod"]
+    },
+    {
+      "id": "lin-1-05", "subdomain": "Terminal et shell", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre un terminal et un shell ?",
+      "choices": [
+        {"text": "Le terminal est la fenêtre qui affiche le texte ; le shell est le programme qui interprète les commandes", "correct": true, "why": "GNOME Terminal (émulateur) affiche ; bash (shell) interprète."},
+        {"text": "Ce sont deux noms pour la même chose", "why": "On peut lancer zsh ou fish dans le même terminal : ce sont bien deux composants."},
+        {"text": "Le shell est réservé à root, le terminal aux utilisateurs", "why": "Tous les utilisateurs ont un shell de connexion (voir /etc/passwd)."},
+        {"text": "Le terminal exécute les commandes plus vite que le shell", "why": "Le terminal n'exécute rien : il transmet la saisie au shell."}
+      ],
+      "expected": "Terminal = interface d'affichage/saisie ; shell = interpréteur de commandes (bash par défaut sur Ubuntu).",
+      "explanation": "L'émulateur de terminal gère l'affichage, les couleurs et le clavier. Le shell lit les lignes, gère variables, redirections, pipes, jokers et lance les programmes. Le shell de connexion de chaque utilisateur est défini dans /etc/passwd.",
+      "example": "echo $SHELL → /bin/bash ; ps -p $$ montre le shell en cours.",
+      "command": "echo $SHELL\ngetent passwd $USER | cut -d: -f7",
+      "pitfall": "Croire qu'un script s'exécute toujours avec bash : sans shebang, c'est /bin/sh (dash sur Ubuntu) qui peut être utilisé.",
+      "followup": "Que fait la ligne #!/usr/bin/env bash en tête d'un script ?",
+      "skills": ["Shell"], "sources": ["man 1 bash"]
+    },
+    {
+      "id": "lin-1-06", "subdomain": "Utilisateurs et groupes", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Pourquoi est-il recommandé d'utiliser sudo plutôt que de travailler en permanence en root ?",
+      "choices": [
+        {"text": "Pour limiter les privilèges au strict nécessaire et tracer chaque action administrative", "correct": true, "why": "Principe du moindre privilège + journalisation dans /var/log/auth.log."},
+        {"text": "Parce que root ne peut pas installer de paquets", "why": "root peut tout faire, c'est justement le risque."},
+        {"text": "Parce que sudo est plus rapide", "why": "La vitesse n'est pas en jeu."},
+        {"text": "Parce que le compte root n'existe pas sous Ubuntu", "why": "Il existe (UID 0) mais son mot de passe est verrouillé par défaut."}
+      ],
+      "expected": "Moindre privilège, réduction des erreurs graves et traçabilité.",
+      "explanation": "En root, une faute de frappe (rm -rf / tmp au lieu de /tmp) ou un logiciel malveillant agit sans aucune barrière. sudo élève les droits commande par commande, demande une authentification, et journalise qui a fait quoi. Les droits sont configurables finement dans /etc/sudoers (via visudo).",
+      "example": "Une ligne « sudo: alice : COMMAND=/usr/bin/apt upgrade » apparaît dans journalctl après une mise à jour.",
+      "command": "sudo -l          # ce que j'ai le droit de faire\njournalctl _COMM=sudo --since today",
+      "pitfall": "Ouvrir un shell root permanent avec sudo -i et y rester toute la journée.",
+      "followup": "Pourquoi faut-il éditer /etc/sudoers avec visudo ?",
+      "skills": ["Sécurité Linux", "sudo"], "sources": ["man 8 sudo", "man 5 sudoers"]
+    },
+    {
+      "id": "lin-1-07", "subdomain": "Gestion des processus", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Qu'est-ce qu'un PID ?",
+      "choices": [
+        {"text": "Le numéro unique attribué par le noyau à chaque processus en cours", "correct": true, "why": "Process IDentifier."},
+        {"text": "L'identifiant d'un paquet installé", "why": "Les paquets ont un nom et une version, pas de PID."},
+        {"text": "Le numéro de port d'un service", "why": "Un port est une notion réseau."},
+        {"text": "L'identifiant d'un utilisateur", "why": "C'est l'UID."}
+      ],
+      "expected": "Process ID : identifiant numérique unique d'un processus vivant.",
+      "explanation": "Chaque processus a un PID et un PPID (PID du parent). Le PID 1 est systemd, ancêtre de tous les processus. On utilise le PID pour envoyer des signaux (kill), inspecter /proc/<PID>/ ou tracer un programme.",
+      "example": "pgrep -a sshd → 1123 sshd: /usr/sbin/sshd -D",
+      "command": "ps -ef --forest | head\ncat /proc/$$/status | head",
+      "pitfall": "Réutiliser un PID noté longtemps auparavant : il peut avoir été réattribué à un autre processus.",
+      "followup": "Qu'est-ce qu'un processus zombie ?",
+      "skills": ["Processus"], "sources": ["man 1 ps", "man 5 proc"]
+    },
+    {
+      "id": "lin-1-08", "subdomain": "APT et paquets", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que fait la commande « sudo apt update » ?",
+      "choices": [
+        {"text": "Elle télécharge la liste à jour des paquets disponibles depuis les dépôts", "correct": true, "why": "Elle rafraîchit l'index, sans rien installer."},
+        {"text": "Elle met à jour tous les paquets installés", "why": "C'est apt upgrade (après apt update)."},
+        {"text": "Elle met à jour le noyau uniquement", "why": "Faux."},
+        {"text": "Elle passe Ubuntu à la version suivante", "why": "C'est do-release-upgrade."}
+      ],
+      "expected": "apt update rafraîchit les index des dépôts ; apt upgrade installe les nouvelles versions.",
+      "explanation": "APT conserve localement la liste des paquets et versions de chaque dépôt (/var/lib/apt/lists). apt update la synchronise ; apt upgrade compare avec les paquets installés et applique les mises à jour ; apt full-upgrade peut aussi ajouter/supprimer des dépendances.",
+      "example": "sudo apt update && apt list --upgradable",
+      "command": "sudo apt update\napt list --upgradable\nsudo apt upgrade",
+      "pitfall": "Lancer apt upgrade sans apt update : on ne voit pas les nouvelles versions.",
+      "followup": "Quelle différence entre apt remove et apt purge ?",
+      "skills": ["APT"], "sources": ["man 8 apt"]
+    },
+    {
+      "id": "lin-1-09", "subdomain": "Commandes fondamentales", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que fait la commande « cd .. » ?",
+      "choices": [
+        {"text": "Elle remonte au répertoire parent", "correct": true, "why": ".. désigne le répertoire parent."},
+        {"text": "Elle revient au répertoire précédent", "why": "C'est cd - (tiret)."},
+        {"text": "Elle va dans le répertoire personnel", "why": "C'est cd ou cd ~."},
+        {"text": "Elle va à la racine /", "why": "C'est cd /."}
+      ],
+      "expected": "Remonter d'un niveau dans l'arborescence.",
+      "explanation": "Chaque répertoire contient deux entrées spéciales : . (lui-même) et .. (son parent). cd sans argument ramène dans $HOME, cd - dans le répertoire précédent ($OLDPWD).",
+      "example": "/var/log/apt → cd .. → /var/log",
+      "command": "cd ../..   # remonter de deux niveaux\ncd -      # répertoire précédent",
+      "pitfall": "Confondre cd .. et cd - .",
+      "followup": "Que désigne ./script.sh et pourquoi le ./ est-il nécessaire ?",
+      "skills": ["Navigation"], "sources": ["help cd"]
+    },
+    {
+      "id": "lin-2-01", "subdomain": "Gestion des fichiers", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande liste tous les fichiers du répertoire courant, y compris les fichiers cachés, avec leurs détails (droits, propriétaire, taille) ?",
+      "accept": ["^ls\\s+(-\\w*a\\w*l\\w*|-\\w*l\\w*a\\w*|-l\\s+-a|-a\\s+-l|-l\\s+--all|--all\\s+-l)"],
+      "partial": [{"pattern": "^ls\\s+-\\w*a", "hint": "Les fichiers cachés sont bien affichés mais il manque -l pour les détails."},
+                  {"pattern": "^ls\\s+-\\w*l", "hint": "Les détails sont là, mais il manque -a pour les fichiers cachés."}],
+      "expected": "ls -la (ou ls -al, ls -l -a)",
+      "explanation": "Les fichiers dont le nom commence par un point sont « cachés ». -a les affiche (avec . et ..), -A les affiche sans . et .., -l donne le format long : type et droits, liens, propriétaire, groupe, taille, date, nom.",
+      "example": "-rw-r--r-- 1 alice alice 3771 mars 3 .bashrc",
+      "command": "ls -lah    # tailles lisibles\nls -lAt    # triés par date, sans . et ..",
+      "pitfall": "Oublier que ls * ne montre pas les fichiers cachés (le joker * ne les inclut pas).",
+      "followup": "Dans la sortie de ls -l, que signifie le premier caractère « d » ou « l » ?",
+      "skills": ["ls"], "sources": ["man 1 ls"]
+    },
+    {
+      "id": "lin-2-02", "subdomain": "Permissions", "level": 2, "type": "network_calc", "format": "numeric",
+      "prompt": "Quelle valeur octale faut-il passer à chmod pour obtenir les droits rwxr-x--- ?",
+      "accept": [750],
+      "expected": "750",
+      "explanation": "Chaque triplet se calcule avec r=4, w=2, x=1. Propriétaire rwx = 4+2+1 = 7 ; groupe r-x = 4+1 = 5 ; autres --- = 0. Donc 750.",
+      "example": "chmod 750 /srv/scripts : le propriétaire modifie et exécute, le groupe exécute, les autres n'ont rien.",
+      "command": "chmod 750 fichier\nstat -c '%a %A %n' fichier",
+      "pitfall": "Écrire 0750 et 750 n'est pas différent ici, mais 4750 ajoute le bit setuid : attention au premier chiffre.",
+      "followup": "Quelle valeur pour rw-r--r-- ?",
+      "skills": ["chmod", "Permissions"], "sources": ["man 1 chmod"]
+    },
+    {
+      "id": "lin-2-03", "subdomain": "Gestion des fichiers", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Écris une commande find qui recherche, dans /var/log, les fichiers dont le nom se termine par .log.",
+      "accept": ["^find\\s+/var/log/?\\s+.*-i?name\\s+['\"]?\\*\\.log['\"]?"],
+      "partial": [{"pattern": "^find\\s+/var/log", "hint": "Bon point de départ, il manque le critère -name '*.log'."}],
+      "expected": "find /var/log -type f -name '*.log'",
+      "explanation": "find parcourt récursivement l'arborescence. -name compare le nom avec un motif (à mettre entre quotes pour que le shell ne l'interprète pas), -type f limite aux fichiers. On peut combiner -mtime, -size, -user, -perm et agir avec -exec ou -delete.",
+      "example": "find /var/log -type f -name '*.log' -mtime -1   # modifiés depuis moins de 24 h",
+      "command": "find /var/log -type f -name '*.log' -size +10M -exec ls -lh {} +",
+      "pitfall": "Écrire -name *.log sans quotes : le shell remplace *.log par les fichiers du répertoire courant et find reçoit des arguments inattendus.",
+      "followup": "Comment trouver les fichiers de plus de 100 Mo de tout le système ?",
+      "skills": ["find"], "sources": ["man 1 find"]
+    },
+    {
+      "id": "lin-2-04", "subdomain": "Commandes fondamentales", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande affiche les lignes contenant « Failed password » dans /var/log/auth.log ?",
+      "accept": ["^(sudo\\s+)?grep\\s+(-\\w+\\s+)*['\"]failed password['\"]\\s+/var/log/auth\\.log", "^(sudo\\s+)?grep\\s+(-\\w+\\s+)*-e\\s+['\"]failed password['\"]\\s+/var/log/auth\\.log"],
+      "partial": [{"pattern": "grep.*failed.*auth\\.log", "hint": "L'idée est juste ; pense aux guillemets autour du motif contenant un espace."}],
+      "expected": "grep 'Failed password' /var/log/auth.log",
+      "explanation": "grep affiche les lignes correspondant à un motif. Le motif contient un espace : il faut des guillemets, sinon « password » est pris comme un nom de fichier. Options utiles : -i (insensible à la casse), -c (compter), -v (inverser), -E (regex étendues), -r (récursif).",
+      "example": "sudo grep -c 'Failed password' /var/log/auth.log → 482 tentatives échouées",
+      "command": "sudo grep 'Failed password' /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head",
+      "pitfall": "Oublier les guillemets autour d'un motif avec espaces.",
+      "followup": "Sur un système sans auth.log, comment obtenir la même information avec journalctl ?",
+      "skills": ["grep", "Analyse de logs"], "sources": ["man 1 grep"]
+    },
+    {
+      "id": "lin-2-05", "subdomain": "Gestion des disques", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Ton disque est presque plein. Quelle commande donne l'espace utilisé et disponible de chaque système de fichiers monté ?",
+      "choices": [
+        {"text": "df -h", "correct": true, "why": "df résume l'occupation par système de fichiers."},
+        {"text": "du -sh *", "why": "du mesure la taille de fichiers/répertoires : utile ensuite pour trouver le coupable."},
+        {"text": "free -h", "why": "free affiche la mémoire vive et le swap."},
+        {"text": "lsblk", "why": "lsblk liste les périphériques bloc et partitions, pas leur remplissage."}
+      ],
+      "expected": "df -h, puis du pour localiser ce qui occupe l'espace.",
+      "explanation": "df (disk free) interroge chaque système de fichiers monté. Méthode : df -h pour repérer la partition pleine, puis du -xh --max-depth=1 / | sort -h pour descendre dans l'arborescence. Pense aussi à df -i : un disque peut être « plein » d'inodes.",
+      "example": "/dev/nvme0n1p2  457G  440G  0  100% /",
+      "command": "df -h\nsudo du -xh --max-depth=1 / | sort -h | tail\ndf -i",
+      "pitfall": "Supprimer un gros log ouvert par un service : l'espace n'est libéré qu'à la fermeture du fichier (voir lsof +L1).",
+      "followup": "Pourquoi df et du peuvent-ils donner des résultats différents ?",
+      "skills": ["df", "du", "Gestion des disques"], "sources": ["man 1 df", "man 1 du"]
+    },
+    {
+      "id": "lin-2-06", "subdomain": "Systemd", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande affiche l'état du service SSH (actif ou non, PID, dernières lignes de journal) sous Ubuntu ?",
+      "accept": ["^(sudo\\s+)?systemctl\\s+status\\s+(ssh|sshd)(\\.service)?$"],
+      "partial": [{"pattern": "^service\\s+ssh\\s+status", "hint": "Fonctionne (compatibilité), mais la commande native est systemctl status ssh."}],
+      "expected": "systemctl status ssh",
+      "explanation": "systemctl status affiche l'état (active/inactive/failed), le PID principal, le cgroup et les dernières lignes du journal de l'unité. Sous Ubuntu, l'unité s'appelle ssh.service (sshd est un alias).",
+      "example": "● ssh.service - OpenBSD Secure Shell server\n   Active: active (running) since…",
+      "command": "systemctl status ssh\nsystemctl is-active ssh\njournalctl -u ssh -n 50",
+      "pitfall": "Ne lire que « active » sans regarder les lignes de journal qui expliquent souvent un redémarrage en boucle.",
+      "followup": "Quelle différence entre systemctl enable et systemctl start ?",
+      "skills": ["systemctl"], "sources": ["man 1 systemctl"]
+    },
+    {
+      "id": "lin-2-07", "subdomain": "Gestion des processus", "level": 2, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Quelles commandes permettent d'identifier les processus qui consomment le plus de CPU ?",
+      "choices": [
+        {"text": "top", "correct": true, "why": "Vue temps réel, triée par CPU par défaut."},
+        {"text": "htop", "correct": true, "why": "Version interactive et colorée de top."},
+        {"text": "ps aux --sort=-%cpu | head", "correct": true, "why": "Instantané trié par CPU décroissant."},
+        {"text": "df -h", "why": "df concerne l'espace disque."},
+        {"text": "chmod", "why": "chmod modifie des permissions."}
+      ],
+      "expected": "top, htop, ps aux --sort=-%cpu",
+      "explanation": "top/htop donnent une vue dynamique (charge, CPU, mémoire, états). ps donne une photo instantanée, pratique dans un script. Lis aussi la « load average » : à comparer au nombre de cœurs (nproc).",
+      "example": "ps aux --sort=-%cpu | head -5",
+      "command": "top -o %CPU\nps -eo pid,user,%cpu,%mem,cmd --sort=-%cpu | head",
+      "pitfall": "Tuer immédiatement le processus le plus gourmand sans comprendre ce qu'il fait (sauvegarde, base de données…).",
+      "followup": "Que signifie l'état D d'un processus dans top ?",
+      "skills": ["top", "ps", "Performance"], "sources": ["man 1 top", "man 1 ps"]
+    },
+    {
+      "id": "lin-2-08", "subdomain": "Utilisateurs et groupes", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande ajoute l'utilisateur alice au groupe supplémentaire docker sans lui retirer ses autres groupes ?",
+      "accept": ["^(sudo\\s+)?usermod\\s+(-a\\s+-G|-aG|-Ga|-G\\s+docker\\s+-a|--append\\s+--groups)\\s+docker\\s+alice$", "^(sudo\\s+)?usermod\\s+-a\\s+-G\\s+docker\\s+alice$", "^(sudo\\s+)?gpasswd\\s+-a\\s+alice\\s+docker$", "^(sudo\\s+)?adduser\\s+alice\\s+docker$"],
+      "partial": [{"pattern": "usermod\\s+-G\\s+docker\\s+alice", "hint": "Sans -a, -G REMPLACE la liste des groupes : alice perdrait sudo !"}],
+      "expected": "sudo usermod -aG docker alice (ou gpasswd -a alice docker)",
+      "explanation": "-G définit les groupes supplémentaires ; -a (append) ajoute au lieu de remplacer. Le changement est pris en compte à la prochaine connexion (ou avec newgrp). Attention : appartenir au groupe docker équivaut à des droits root.",
+      "example": "id alice → uid=1001(alice) gid=1001(alice) groupes=1001(alice),27(sudo),998(docker)",
+      "command": "sudo usermod -aG docker alice\nid alice",
+      "pitfall": "usermod -G docker alice sans -a retire tous les autres groupes, y compris sudo.",
+      "followup": "Pourquoi le groupe docker est-il considéré comme équivalent à root ?",
+      "skills": ["usermod", "Utilisateurs et groupes"], "sources": ["man 8 usermod"]
+    },
+    {
+      "id": "lin-2-09", "subdomain": "Mémoire et swap", "level": 2, "type": "command_analysis", "format": "single",
+      "prompt": "Voici la sortie de free -h. Combien de mémoire est réellement disponible pour lancer de nouvelles applications ?",
+      "context": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       6,7Gi       1,1Gi       1,2Gi       8,7Gi       8,8Gi\nSwap:          4,0Gi       0,0Gi       4,0Gi",
+      "choices": [
+        {"text": "Environ 8,8 Gi (colonne available)", "correct": true, "why": "available estime la mémoire utilisable sans swapper, cache récupérable inclus."},
+        {"text": "1,1 Gi (colonne free)", "why": "free ne compte que la mémoire totalement inutilisée ; le cache est récupérable."},
+        {"text": "8,7 Gi (buff/cache)", "why": "C'est la mémoire utilisée comme cache, pas toute récupérable."},
+        {"text": "0 : le système est saturé", "why": "Faux : beaucoup de mémoire est disponible."}
+      ],
+      "expected": "La colonne available (~8,8 Gi).",
+      "explanation": "Linux utilise la RAM libre comme cache disque (buff/cache) pour accélérer les accès ; ce cache est libéré dès qu'une application a besoin de mémoire. « free » faible est donc normal. L'indicateur pertinent est « available ».",
+      "example": "« Linux ate my RAM » : un serveur à 95 % de « used+cache » n'est pas forcément en manque de mémoire.",
+      "command": "free -h\nvmstat 1 5   # colonnes si/so : swap in/out\ncat /proc/meminfo | grep -i available",
+      "pitfall": "Vider le cache (drop_caches) pour « libérer de la RAM » : cela dégrade les performances.",
+      "followup": "Quels signes indiquent un vrai manque de mémoire ?",
+      "skills": ["free", "Mémoire"], "sources": ["man 1 free", "https://www.linuxatemyram.com/"]
+    },
+    {
+      "id": "lin-3-01", "subdomain": "Diagnostic système", "level": 3, "type": "technical", "format": "text",
+      "prompt": "Quelle commande indique quel processus écoute sur le port TCP 443 ?",
+      "accept": ["ss\\s+-\\w*l\\w*p\\w*.*443", "ss\\s+-\\w*p\\w*l\\w*.*443", "lsof\\s+.*-i\\s*(tcp)?:443", "netstat\\s+-\\w*p\\w*.*443", "fuser\\s+(-\\w+\\s+)*443/tcp", "ss\\s+-\\w*l\\w*p.*sport"],
+      "partial": [{"pattern": "^(sudo\\s+)?ss\\s+-\\w*l", "hint": "ss -l liste les ports en écoute ; ajoute -p (avec sudo) pour voir le processus et filtre le port 443."}],
+      "expected": "sudo ss -ltnp 'sport = :443' (ou sudo lsof -i TCP:443 -sTCP:LISTEN)",
+      "explanation": "ss -l (listening) -t (TCP) -n (numérique, pas de résolution) -p (processus, nécessite sudo pour les processus des autres utilisateurs). lsof -i :443 donne la même information du point de vue des descripteurs de fichiers.",
+      "example": "LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:((\"nginx\",pid=1234,fd=6))",
+      "command": "sudo ss -ltnp | grep ':443'\nsudo lsof -nP -iTCP:443 -sTCP:LISTEN",
+      "pitfall": "Lancer ss -p sans sudo : la colonne processus reste vide pour les services système.",
+      "followup": "Que signifie une adresse d'écoute 127.0.0.1:443 par rapport à 0.0.0.0:443 ?",
+      "skills": ["ss", "lsof", "Diagnostic réseau"], "sources": ["man 8 ss", "man 8 lsof"]
+    },
+    {
+      "id": "lin-3-02", "subdomain": "Gestion des logs", "level": 3, "type": "technical", "format": "text",
+      "prompt": "Écris la commande journalctl qui affiche les messages du service nginx depuis une heure, en suivant les nouveaux messages en direct.",
+      "accept": ["journalctl.*-u\\s*nginx.*(--since|-s)\\s*['\"]?(-1h|1 hour ago|-60m|60 min).*(-f|--follow)", "journalctl.*(-f|--follow).*-u\\s*nginx.*(--since|-s)", "journalctl.*(--since|-s).*-u\\s*nginx.*(-f|--follow)", "journalctl.*-u\\s*nginx.*(-f|--follow).*(--since|-s)"],
+      "partial": [{"pattern": "journalctl.*-u\\s*nginx", "hint": "Bon filtrage par unité ; ajoute --since '1 hour ago' et -f pour suivre."}],
+      "expected": "journalctl -u nginx --since '1 hour ago' -f",
+      "explanation": "-u filtre par unité systemd, --since/--until bornent dans le temps (« 1 hour ago », « today », « 2026-01-05 10:00 »), -f suit en direct, -p err filtre par priorité, -b par démarrage, -o json-pretty pour l'analyse.",
+      "example": "journalctl -u nginx -p err --since today",
+      "command": "journalctl -u nginx --since '1 hour ago' -f\njournalctl -b -1 -p err   # erreurs du démarrage précédent",
+      "pitfall": "Le journal peut être volatil (non persistant) : vérifie Storage= dans /etc/systemd/journald.conf.",
+      "followup": "Comment afficher uniquement les erreurs du démarrage précédent ?",
+      "skills": ["journalctl", "Analyse de logs"], "sources": ["man 1 journalctl"]
+    },
+    {
+      "id": "lin-3-03", "subdomain": "Bash scripting", "level": 3, "type": "script_analysis", "format": "single",
+      "prompt": "Ce script doit sauvegarder un répertoire. Quel est son principal défaut ?",
+      "context": "#!/bin/bash\nSRC=$1\nDEST=/backup/$(date +%F)\nmkdir -p $DEST\ncp -r $SRC/* $DEST\necho \"Sauvegarde OK\"",
+      "choices": [
+        {"text": "Les variables ne sont pas entre guillemets et aucune erreur n'est vérifiée : un chemin avec espaces ou un cp en échec affiche quand même « OK »", "correct": true, "why": "Absence de quotes + pas de set -e / test du code retour."},
+        {"text": "date +%F ne fonctionne pas dans un script", "why": "Elle fonctionne et donne AAAA-MM-JJ."},
+        {"text": "mkdir -p échoue si le répertoire existe", "why": "-p rend justement mkdir idempotent."},
+        {"text": "Le shebang doit être #!/bin/sh", "why": "bash est valide et plus riche."}
+      ],
+      "expected": "Mettre les variables entre guillemets, vérifier l'argument et les codes de retour (set -euo pipefail).",
+      "explanation": "Sans guillemets, \"$SRC\" contenant « Mes Documents » devient deux arguments. Si $1 est vide, $SRC/* devient /* : on copie toute la racine ! Et l'echo final s'exécute même si cp échoue. Version robuste : set -euo pipefail, test [[ -d \"$SRC\" ]], cp -a \"$SRC\"/. \"$DEST\"/.",
+      "example": "./backup.sh \"Mes Documents\" → cp: impossible d'évaluer 'Mes': Aucun fichier… puis « Sauvegarde OK ».",
+      "command": "#!/usr/bin/env bash\nset -euo pipefail\nSRC=${1:?usage: backup.sh SRC}\n[[ -d \"$SRC\" ]] || { echo \"introuvable\" >&2; exit 1; }\nDEST=\"/backup/$(date +%F)\"\nmkdir -p -- \"$DEST\"\ncp -a -- \"$SRC\"/. \"$DEST\"/\necho \"Sauvegarde OK\"",
+      "pitfall": "Utiliser $1 sans vérifier qu'il est défini.",
+      "followup": "Que fait set -o pipefail exactement ?",
+      "exercise": "Passe ce script dans shellcheck et corrige tous les avertissements.",
+      "skills": ["Bash", "Robustesse des scripts"], "sources": ["https://www.shellcheck.net/", "man 1 bash"]
+    },
+    {
+      "id": "lin-3-04", "subdomain": "Cron et automatisation", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Quand s'exécute cette tâche cron ?",
+      "context": "30 2 * * 1-5  /usr/local/bin/backup.sh",
+      "choices": [
+        {"text": "À 2 h 30, du lundi au vendredi", "correct": true, "why": "minute=30, heure=2, jours de semaine 1-5."},
+        {"text": "À 30 h 02 chaque jour", "why": "L'ordre est minute puis heure."},
+        {"text": "Toutes les 30 minutes entre 2 h et 5 h", "why": "Ce serait */30 2-5 * * *."},
+        {"text": "Le 30 février", "why": "Le 3e champ (jour du mois) est *."}
+      ],
+      "expected": "Les jours ouvrés (lundi–vendredi) à 02:30.",
+      "explanation": "Format : minute heure jour-du-mois mois jour-de-semaine commande. 0 ou 7 = dimanche. Cron utilise un environnement minimal (PATH réduit) : utilise des chemins absolus et redirige la sortie vers un log.",
+      "example": "30 2 * * 1-5 /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1",
+      "command": "crontab -e\ncrontab -l\nsystemctl list-timers   # alternative systemd",
+      "pitfall": "Un script qui marche dans le terminal échoue en cron à cause du PATH ou de variables d'environnement absentes.",
+      "followup": "Quels avantages offrent les timers systemd par rapport à cron ?",
+      "skills": ["cron"], "sources": ["man 5 crontab"]
+    },
+    {
+      "id": "lin-3-05", "subdomain": "SSH", "level": 3, "type": "practical", "format": "rubric",
+      "prompt": "Explique comment mettre en place une connexion SSH par clé vers un serveur, puis comment désactiver l'authentification par mot de passe sans te bloquer dehors.",
+      "rubric": [
+        {"label": "Générer une paire de clés (ssh-keygen, ed25519 de préférence)", "weight": 2, "any": ["ssh-keygen", "ed25519", "paire de cles"]},
+        {"label": "Copier la clé publique (ssh-copy-id ou authorized_keys)", "weight": 2, "any": ["ssh-copy-id", "authorized_keys"]},
+        {"label": "Tester la connexion par clé AVANT de couper les mots de passe", "weight": 2, "any": ["tester", "verifier.*connexion", "nouvelle session", "garder.*session", "avant de"]},
+        {"label": "PasswordAuthentication no dans sshd_config", "weight": 2, "any": ["passwordauthentication\\s+no", "passwordauthentication"]},
+        {"label": "Valider la config et recharger le service (sshd -t, systemctl reload ssh)", "weight": 1, "any": ["sshd -t", "reload", "restart"]},
+        {"label": "Protéger la clé privée (passphrase, droits 600)", "weight": 1, "any": ["passphrase", "phrase de passe", "600", "ssh-agent"]}
+      ],
+      "penalties": [{"pattern": "chmod\\s+777", "malus": 0.3, "hint": "Des droits 777 sur ~/.ssh font refuser la clé par sshd et exposent tes fichiers."}],
+      "min_words": 25,
+      "expected": "1) ssh-keygen -t ed25519 (avec passphrase) ; 2) ssh-copy-id user@serveur ; 3) tester ssh user@serveur dans un NOUVEAU terminal en gardant la session ouverte ; 4) dans /etc/ssh/sshd_config (ou un fichier de /etc/ssh/sshd_config.d/) : PasswordAuthentication no, KbdInteractiveAuthentication no, PermitRootLogin no ; 5) sudo sshd -t puis sudo systemctl reload ssh ; 6) re-tester.",
+      "explanation": "L'authentification par clé repose sur la cryptographie asymétrique : la clé privée ne quitte jamais ton poste. Couper les mots de passe supprime les attaques par force brute. Le point critique est l'ordre des opérations : on garde une session ouverte et on teste avant de recharger, sinon une erreur de configuration te bloque dehors.",
+      "example": "Sur Ubuntu 24.04, un fichier /etc/ssh/sshd_config.d/50-cloud-init.conf peut réactiver PasswordAuthentication : vérifie avec sudo sshd -T | grep -i passwordauth.",
+      "command": "ssh-keygen -t ed25519 -C \"poste-alice\"\nssh-copy-id alice@srv\nsudo sshd -t && sudo systemctl reload ssh\nsudo sshd -T | grep -Ei 'passwordauth|permitroot'",
+      "pitfall": "Redémarrer sshd avec une config invalide ou sans avoir testé la clé, et perdre l'accès au serveur distant.",
+      "followup": "Pourquoi ed25519 est-il préféré à RSA 2048 aujourd'hui ?",
+      "time": 240,
+      "skills": ["SSH", "Durcissement"], "sources": ["man 5 sshd_config", "man 1 ssh-keygen"]
+    },
+    {
+      "id": "lin-3-06", "subdomain": "Commandes fondamentales", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Que produit cette commande ?",
+      "context": "awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd",
+      "choices": [
+        {"text": "La liste des noms des comptes utilisateurs « humains » (UID entre 1000 et 65533)", "correct": true, "why": "Champ 3 = UID ; ≥1000 = comptes créés pour des personnes sous Ubuntu ; 65534 = nobody."},
+        {"text": "La liste des groupes", "why": "Les groupes sont dans /etc/group."},
+        {"text": "Les mots de passe des utilisateurs", "why": "Les empreintes sont dans /etc/shadow, et le champ 2 de passwd vaut x."},
+        {"text": "Les comptes système", "why": "Les comptes système ont un UID < 1000."}
+      ],
+      "expected": "Les identifiants des comptes utilisateurs normaux.",
+      "explanation": "awk découpe chaque ligne en champs avec -F: (séparateur « : »). /etc/passwd : nom:x:UID:GID:commentaire:home:shell. Sous Ubuntu, UID_MIN = 1000 (voir /etc/login.defs).",
+      "example": "alice\nbob",
+      "command": "getent passwd | awk -F: '$3>=1000 && $3<65534 {print $1, $7}'",
+      "pitfall": "Lire /etc/passwd directement ignore les comptes LDAP/SSSD : getent passwd les inclut.",
+      "followup": "Comment lister les comptes dont le shell permet une connexion ?",
+      "skills": ["awk", "Utilisateurs et groupes"], "sources": ["man 1 awk", "man 5 passwd"]
+    },
+    {
+      "id": "lin-3-07", "subdomain": "Partitions et systèmes de fichiers", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Que signifie cette ligne de /etc/fstab ?",
+      "context": "UUID=3f1c…e2  /data  ext4  defaults,noatime,nofail  0  2",
+      "choices": [
+        {"text": "Monter le système ext4 identifié par cet UUID sur /data au démarrage, sans mise à jour des dates d'accès, sans bloquer le démarrage s'il est absent, vérifié par fsck après la racine", "correct": true, "why": "Chaque champ est correctement interprété."},
+        {"text": "Formater /data en ext4 à chaque démarrage", "why": "fstab ne formate jamais rien."},
+        {"text": "Monter /data en lecture seule", "why": "Ce serait l'option ro."},
+        {"text": "Le dernier champ 2 signifie deux copies de sauvegarde", "why": "C'est l'ordre de vérification fsck (0 = jamais, 1 = racine, 2 = autres)."}
+      ],
+      "expected": "Montage de /data (ext4) par UUID, options noatime et nofail, pas de dump, fsck ordre 2.",
+      "explanation": "Champs : périphérique (UUID préférable à /dev/sdX qui peut changer), point de montage, type, options, dump, ordre fsck. nofail évite un démarrage en mode urgence si un disque externe est absent.",
+      "example": "Un disque USB sans nofail débranché → Ubuntu démarre en « emergency mode ».",
+      "command": "sudo blkid\nsudo findmnt --verify\nsudo mount -a   # tester sans redémarrer",
+      "pitfall": "Modifier fstab sans tester avec mount -a / findmnt --verify avant de redémarrer.",
+      "followup": "Pourquoi préférer l'UUID à /dev/sdb1 ?",
+      "skills": ["fstab", "mount"], "sources": ["man 5 fstab", "man 8 findmnt"]
+    },
+    {
+      "id": "lin-3-08", "subdomain": "Pare-feu", "level": 3, "type": "practical", "format": "rubric",
+      "prompt": "Sur un serveur Ubuntu accessible en SSH, donne les commandes UFW pour n'autoriser que SSH, HTTP et HTTPS en entrée, puis activer le pare-feu sans perdre ta connexion.",
+      "rubric": [
+        {"label": "Politique par défaut : refuser l'entrant, autoriser le sortant", "weight": 2, "any": ["default deny incoming", "default deny"]},
+        {"label": "Autoriser SSH AVANT d'activer", "weight": 3, "any": ["allow (openssh|ssh|22)", "limit (openssh|ssh|22)"]},
+        {"label": "Autoriser 80 et 443", "weight": 2, "any": ["allow (80|http|'nginx full'|\"nginx full\"|nginx full)", "allow 443", "80,443", "allow https"]},
+        {"label": "Activer et vérifier", "weight": 2, "any": ["ufw enable", "ufw status"]}
+      ],
+      "min_words": 8,
+      "expected": "sudo ufw default deny incoming ; sudo ufw default allow outgoing ; sudo ufw allow OpenSSH (ou ufw limit 22/tcp) ; sudo ufw allow 80/tcp ; sudo ufw allow 443/tcp ; sudo ufw enable ; sudo ufw status verbose",
+      "explanation": "UFW est une interface simple au-dessus de nftables/iptables. L'ordre est essentiel : autoriser SSH avant ufw enable. « limit » ajoute une protection basique contre la force brute (6 connexions en 30 s).",
+      "example": "To  Action  From\n22/tcp LIMIT Anywhere\n80/tcp ALLOW Anywhere\n443/tcp ALLOW Anywhere",
+      "command": "sudo ufw default deny incoming\nsudo ufw default allow outgoing\nsudo ufw limit OpenSSH\nsudo ufw allow 80,443/tcp\nsudo ufw enable\nsudo ufw status verbose",
+      "pitfall": "Lancer ufw enable avant d'autoriser SSH sur un serveur distant.",
+      "followup": "Comment limiter SSH à une seule adresse IP d'administration ?",
+      "time": 180,
+      "skills": ["UFW", "Pare-feu"], "sources": ["man 8 ufw"]
+    },
+    {
+      "id": "lin-3-09", "subdomain": "ZRAM", "level": 3, "type": "comparison", "format": "single",
+      "prompt": "Quel est l'intérêt de ZRAM par rapport à un swap sur disque ?",
+      "choices": [
+        {"text": "Le swap est compressé en RAM : beaucoup plus rapide qu'un disque, au prix d'un peu de CPU", "correct": true, "why": "ZRAM crée un périphérique bloc compressé en mémoire."},
+        {"text": "ZRAM ajoute de la RAM physique", "why": "Il n'ajoute pas de RAM, il compresse les pages."},
+        {"text": "ZRAM remplace la mémoire cache du disque", "why": "Le page cache est un autre mécanisme."},
+        {"text": "ZRAM sert à chiffrer la mémoire", "why": "Ce n'est pas son rôle."}
+      ],
+      "expected": "Swap compressé en mémoire, rapide, utile sur machines avec peu de RAM ou SSD à préserver.",
+      "explanation": "Avec un taux de compression typique de 2 à 3:1, 4 Go de ZRAM peuvent stocker 8 à 12 Go de pages. On lui donne une priorité supérieure au swap disque. Sous Ubuntu : paquet zram-tools ou systemd-zram-generator.",
+      "example": "swapon --show → /dev/zram0 partition 7,7G 0B 100",
+      "command": "swapon --show\nzramctl\ncat /proc/sys/vm/swappiness",
+      "pitfall": "Conclure qu'un swap utilisé est forcément un problème : regarde plutôt les taux si/so de vmstat.",
+      "followup": "Que règle vm.swappiness ?",
+      "skills": ["ZRAM", "Mémoire"], "sources": ["https://docs.kernel.org/admin-guide/blockdev/zram.html"]
+    },
+    {
+      "id": "lin-4-01", "subdomain": "Diagnostic système", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Un serveur Linux ne répond plus en SSH, mais il répond au ping. Décris ta démarche de diagnostic, dans l'ordre.",
+      "rubric": [
+        {"label": "Tester le port depuis le client (nc, nmap, ssh -v)", "weight": 2, "any": ["ssh -v", "nc -z", "nc -vz", "nmap", "telnet", "port 22"]},
+        {"label": "Accès alternatif : console (hyperviseur/IPMI/KVM)", "weight": 2, "any": ["console", "ipmi", "kvm", "ilo", "idrac", "hyperviseur", "acces physique"]},
+        {"label": "État du service sshd", "weight": 2, "any": ["systemctl status ssh", "status sshd", "service ssh"]},
+        {"label": "Écoute du port (ss -ltnp)", "weight": 2, "any": ["ss -", "netstat", "lsof -i"]},
+        {"label": "Journaux (journalctl -u ssh, auth.log)", "weight": 2, "any": ["journalctl", "auth\\.log", "logs?"]},
+        {"label": "Pare-feu / fail2ban / security groups", "weight": 2, "any": ["ufw", "iptables", "nft", "pare-?feu", "firewall", "fail2ban", "security group"]},
+        {"label": "Ressources : disque plein, mémoire, charge", "weight": 1, "any": ["df", "disque plein", "free", "memoire", "load", "charge", "oom"]},
+        {"label": "Configuration sshd (sshd -t, changement récent)", "weight": 1, "any": ["sshd -t", "sshd_config", "configuration"]}
+      ],
+      "min_words": 40,
+      "expected": "1) Côté client : ssh -vvv, nc -vz serveur 22 (refus = rien n'écoute ou REJECT ; timeout = filtrage). 2) Accès console. 3) systemctl status ssh, journalctl -u ssh. 4) ss -ltnp | grep :22. 5) sshd -t (config cassée ?). 6) ufw status / nft list ruleset / fail2ban-client status sshd. 7) df -h, free -h, dmesg (OOM, disque plein empêchant la connexion). 8) Corriger puis tester, et documenter.",
+      "explanation": "Le ping prouve que la pile IP fonctionne : le problème est au niveau du port 22 (service, filtrage) ou de la machine (ressources). Différencier « connection refused » (RST : rien n'écoute) de « timeout » (paquet filtré) oriente immédiatement le diagnostic.",
+      "example": "Cas réel fréquent : /var plein → sshd ne peut plus écrire ; ou fail2ban a banni l'IP de l'administrateur.",
+      "command": "nc -vz srv 22\nssh -vvv admin@srv\nsudo systemctl status ssh\nsudo ss -ltnp | grep ':22'\nsudo sshd -t\nsudo fail2ban-client status sshd",
+      "pitfall": "Redémarrer le serveur immédiatement : on perd les indices (logs volatils, état mémoire) sans comprendre la cause.",
+      "followup": "Comment distinguer un REJECT d'un DROP du point de vue du client ?",
+      "time": 300,
+      "skills": ["Diagnostic", "SSH", "Méthodologie"], "sources": ["man 8 sshd"]
+    },
+    {
+      "id": "lin-4-02", "subdomain": "Performance Linux", "level": 4, "type": "command_analysis", "format": "single",
+      "prompt": "Un serveur 4 cœurs est très lent. top affiche ceci. Quelle est l'hypothèse la plus probable ?",
+      "context": "load average: 12.41, 11.90, 10.02\n%Cpu(s):  3.1 us,  1.2 sy,  0.0 ni,  5.4 id, 90.1 wa,  0.0 hi,  0.2 si\nMiB Mem :  7841.2 total,   412.0 free,  2210.5 used,  5218.7 buff/cache\n  PID USER  PR  NI  S  %CPU %MEM  COMMAND\n 2210 mysql 20   0  D   2.0 18.2 mysqld\n 3381 root  20   0  D   1.3  0.4 rsync",
+      "choices": [
+        {"text": "Un goulot d'étranglement disque (I/O) : 90 % iowait et des processus en état D", "correct": true, "why": "wa élevé + état D (sommeil ininterruptible, attente I/O) + charge élevée avec CPU peu utilisé."},
+        {"text": "Le CPU est saturé par mysqld", "why": "us+sy ≈ 4 % : le CPU est presque inactif."},
+        {"text": "Une fuite mémoire", "why": "La mémoire disponible (cache) est confortable et il n'y a pas de signe de swap."},
+        {"text": "Une attaque réseau", "why": "Rien dans cette sortie ne l'indique (si serait élevé)."}
+      ],
+      "expected": "Saturation des I/O disque (probablement rsync concurrent de MySQL).",
+      "explanation": "La load average Linux compte les processus exécutables ET ceux en état D (attente I/O). Une charge de 12 sur 4 cœurs avec 90 % d'iowait signale des disques saturés, pas un CPU saturé. Étape suivante : iostat -x 1 (colonnes %util, await) et iotop pour identifier le processus.",
+      "example": "Une sauvegarde rsync lancée en journée sur le même disque que la base de données.",
+      "command": "iostat -xz 1 5\nsudo iotop -oPa\nvmstat 1 5   # colonne b = processus bloqués\nionice -c3 -p 3381",
+      "pitfall": "Ajouter des CPU à une machine dont le problème est le stockage.",
+      "followup": "Comment planifier rsync pour qu'il gêne moins la base de données (ionice, nice, horaires) ?",
+      "skills": ["Performance", "top", "I/O"], "sources": ["man 1 top", "man 1 iostat", "https://www.brendangregg.com/linuxperf.html"]
+    },
+    {
+      "id": "lin-4-03", "subdomain": "Gestion des services", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Après une modification, nginx refuse de redémarrer : « Job for nginx.service failed ». Comment trouves-tu la cause et corriges-tu sans prolonger l'interruption ?",
+      "rubric": [
+        {"label": "Lire l'état et le journal de l'unité", "weight": 2, "any": ["systemctl status nginx", "journalctl.*nginx", "journalctl -xe"]},
+        {"label": "Tester la configuration (nginx -t)", "weight": 3, "any": ["nginx -t", "nginx -T"]},
+        {"label": "Vérifier un conflit de port (ss -ltnp)", "weight": 2, "any": ["ss -", "address already in use", "port deja", "lsof"]},
+        {"label": "Revenir à la dernière config fonctionnelle / versionner", "weight": 2, "any": ["sauvegarde", "backup", "git", "revenir", "rollback", "ancienne config", "\\.bak"]},
+        {"label": "Utiliser reload plutôt que restart quand c'est possible", "weight": 1, "any": ["reload"]}
+      ],
+      "min_words": 25,
+      "expected": "systemctl status nginx et journalctl -u nginx -n 50 ; nginx -t pour localiser l'erreur (fichier:ligne) ; ss -ltnp pour un port déjà pris (Apache ?) ; corriger ou restaurer la config précédente ; nginx -t puis systemctl reload nginx. À l'avenir : toujours nginx -t && systemctl reload nginx.",
+      "explanation": "systemctl indique seulement l'échec ; la cause est dans le journal de l'unité et dans le test de configuration. reload applique une nouvelle configuration sans couper les connexions si elle est valide ; restart arrête d'abord le service.",
+      "example": "nginx: [emerg] unknown directive \"ssl_certficate\" in /etc/nginx/sites-enabled/site:12",
+      "command": "sudo nginx -t\nsudo journalctl -u nginx -n 50 --no-pager\nsudo ss -ltnp | grep -E ':80|:443'\nsudo nginx -t && sudo systemctl reload nginx",
+      "pitfall": "Faire systemctl restart en production sans nginx -t préalable.",
+      "followup": "Comment une unité systemd peut-elle elle-même valider la configuration avant démarrage (ExecStartPre) ?",
+      "time": 240,
+      "skills": ["systemd", "nginx", "Diagnostic"], "sources": ["man 1 systemctl", "https://nginx.org/en/docs/beginners_guide.html"]
+    },
+    {
+      "id": "lin-4-04", "subdomain": "Gestion des disques", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "df indique / plein à 100 %, mais du -sh /* ne trouve que 20 Go sur 50 Go. Explique les causes possibles et comment le vérifier.",
+      "rubric": [
+        {"label": "Fichiers supprimés mais encore ouverts par un processus", "weight": 3, "any": ["supprime.*ouvert", "ouvert.*supprime", "deleted", "lsof \\+l1", "lsof.*deleted", "descripteur"]},
+        {"label": "Redémarrer/recharger le processus ou tronquer via /proc", "weight": 1, "any": ["redemarr", "reload", "restart", "/proc/.*/fd", "truncate"]},
+        {"label": "Fichiers cachés sous un point de montage", "weight": 2, "any": ["point de montage", "monte par-dessus", "cache sous", "bind", "mount"]},
+        {"label": "Blocs réservés à root (5 %) / inodes", "weight": 1, "any": ["reserv", "tune2fs", "inode", "df -i"]},
+        {"label": "Limiter du au système de fichiers (-x)", "weight": 1, "any": ["du -x", "-x", "--one-file-system"]}
+      ],
+      "min_words": 25,
+      "expected": "Cause n°1 : un fichier (souvent un log) supprimé alors qu'un processus le garde ouvert : lsof +L1 ou lsof | grep deleted, puis redémarrer le service (ou tronquer /proc/PID/fd/N). Autres causes : données cachées sous un point de montage (vérifier avec un bind mount de /), blocs réservés root (tune2fs -l), épuisement d'inodes (df -i).",
+      "explanation": "Sous Linux, supprimer un fichier retire seulement son nom ; les blocs ne sont libérés que lorsque plus aucun processus ne l'a ouvert. du parcourt les noms, df compte les blocs : d'où l'écart.",
+      "example": "Un admin fait rm /var/log/app/huge.log pendant que l'application écrit dedans : l'espace reste occupé.",
+      "command": "sudo lsof -nP +L1\nsudo du -xh --max-depth=1 / | sort -h\nsudo mount --bind / /mnt && sudo du -sh /mnt/data",
+      "pitfall": "Supprimer un log actif au lieu de le tronquer (: > fichier) ou d'utiliser logrotate.",
+      "followup": "Comment configurer logrotate avec copytruncate, et quand faut-il l'éviter ?",
+      "time": 240,
+      "skills": ["Gestion des disques", "lsof", "Diagnostic"], "sources": ["man 8 lsof", "man 1 du"]
+    },
+    {
+      "id": "lin-4-05", "subdomain": "Diagnostic système", "level": 4, "type": "command_analysis", "format": "single",
+      "prompt": "Un programme se fige au démarrage sans message. Tu lances strace et tu obtiens la fin suivante. Que se passe-t-il ?",
+      "context": "openat(AT_FDCWD, \"/etc/app/app.conf\", O_RDONLY) = 3\nread(3, \"server=db.internal\\n\", 4096) = 18\nsocket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 4\nconnect(4, {sa_family=AF_INET, sin_port=htons(5432), sin_addr=inet_addr(\"10.0.5.20\")}, 16",
+      "choices": [
+        {"text": "Il est bloqué sur la connexion TCP vers 10.0.5.20:5432 (PostgreSQL), probablement filtrée ou injoignable", "correct": true, "why": "Le connect n'a pas de retour : l'appel est en cours, en attente d'une réponse."},
+        {"text": "Il ne trouve pas son fichier de configuration", "why": "openat a retourné 3 : le fichier a bien été ouvert."},
+        {"text": "Il manque de mémoire", "why": "Aucun appel mmap/brk en échec n'apparaît."},
+        {"text": "Il n'a pas les droits root", "why": "On verrait EACCES ou EPERM."}
+      ],
+      "expected": "Blocage sur connect() vers la base PostgreSQL 10.0.5.20:5432.",
+      "explanation": "strace montre les appels système en direct. Un appel sans « = résultat » est en cours. Un connect qui ne revient pas signifie que le SYN ne reçoit ni SYN-ACK ni RST : pare-feu qui DROP, route manquante ou hôte éteint.",
+      "example": "Vérification : nc -vz 10.0.5.20 5432 ; ip route get 10.0.5.20.",
+      "command": "strace -f -tt -e trace=network,file -p <PID>\nnc -vz -w3 10.0.5.20 5432\nip route get 10.0.5.20",
+      "pitfall": "Chercher dans le code de l'application avant d'observer ce qu'elle fait réellement.",
+      "followup": "Que verrait-on dans strace si le port était fermé (rien n'écoute) ?",
+      "skills": ["strace", "Diagnostic"], "sources": ["man 1 strace"]
+    },
+    {
+      "id": "lin-4-06", "subdomain": "Sécurisation Ubuntu", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Tu reçois un VPS Ubuntu 24.04 tout neuf, exposé sur Internet, qui hébergera une application web. Liste les mesures de sécurisation prioritaires des premières heures, en justifiant.",
+      "rubric": [
+        {"label": "Mises à jour + mises à jour de sécurité automatiques", "weight": 2, "any": ["apt (full-)?upgrade", "mise a jour", "unattended-upgrades"]},
+        {"label": "Compte non-root avec sudo, root désactivé en SSH", "weight": 2, "any": ["permitrootlogin", "utilisateur.*sudo", "compte.*non root", "non-root", "desactiver root"]},
+        {"label": "SSH par clé uniquement", "weight": 2, "any": ["cle", "passwordauthentication", "ed25519"]},
+        {"label": "Pare-feu en liste blanche", "weight": 2, "any": ["ufw", "pare-?feu", "firewall", "nftables", "iptables"]},
+        {"label": "Protection force brute (fail2ban/crowdsec)", "weight": 1, "any": ["fail2ban", "crowdsec", "limit"]},
+        {"label": "Réduire la surface : services inutiles, ports en écoute", "weight": 1, "any": ["ss -", "services inutiles", "surface", "desactiver.*service"]},
+        {"label": "Journalisation/supervision et sauvegardes", "weight": 1, "any": ["log", "journal", "supervision", "monitoring", "sauvegarde", "backup", "auditd"]},
+        {"label": "Application : TLS, moindre privilège du service", "weight": 1, "any": ["tls", "https", "certbot", "let's encrypt", "letsencrypt", "utilisateur dedie", "moindre privilege"]}
+      ],
+      "min_words": 40,
+      "expected": "Mettre à jour et activer unattended-upgrades ; créer un admin sudo ; SSH par clé, PermitRootLogin no, PasswordAuthentication no ; UFW deny incoming + allow SSH/80/443 ; fail2ban ; vérifier ss -ltnp et désactiver l'inutile ; TLS (certbot) ; service applicatif sous un utilisateur dédié sans shell ; journaux persistants, supervision et sauvegardes testées.",
+      "explanation": "Un serveur exposé reçoit des tentatives de connexion SSH en quelques minutes. On réduit d'abord les risques les plus probables (mots de passe faibles, logiciels non patchés, services inutiles exposés), puis on ajoute détection et capacité de restauration (défense en profondeur).",
+      "example": "Sans durcissement, journalctl -u ssh montre des milliers d'essais root/123456 par jour.",
+      "command": "sudo apt update && sudo apt full-upgrade\nsudo apt install unattended-upgrades fail2ban\nsudo ufw default deny incoming && sudo ufw limit OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw enable\nsudo ss -ltnp",
+      "pitfall": "Changer le port SSH en croyant que c'est une mesure de sécurité suffisante (c'est seulement de la réduction de bruit).",
+      "followup": "Quels contrôles du CIS Benchmark Ubuntu ajouterais-tu ensuite ?",
+      "time": 360,
+      "skills": ["Durcissement", "Sécurité Linux"], "sources": ["https://ubuntu.com/security/certifications/docs/usg", "CIS Ubuntu Linux 24.04 Benchmark"]
+    },
+    {
+      "id": "lin-4-07", "subdomain": "Permissions", "level": 4, "type": "error_identification", "format": "single",
+      "prompt": "Un développeur dit : « Le site renvoie 403, j'ai fait chmod -R 777 /var/www pour corriger ». Quelle est la meilleure réponse ?",
+      "choices": [
+        {"text": "Annuler ce 777 : donner la propriété au bon utilisateur/groupe (ex. www-data en lecture), répertoires 755 / fichiers 644, et chercher la vraie cause (namei, logs nginx)", "correct": true, "why": "777 crée une faille (n'importe quel processus peut modifier le site) sans traiter la cause."},
+        {"text": "C'est correct si le site fonctionne", "why": "Tout compte compromis pourrait alors déposer un webshell."},
+        {"text": "Il fallait plutôt chmod -R 666", "why": "Les répertoires perdraient le droit x : plus rien ne serait accessible."},
+        {"text": "Il fallait désactiver AppArmor", "why": "Désactiver une protection n'est pas un diagnostic."}
+      ],
+      "expected": "Corriger proprement les droits et trouver la cause réelle du 403.",
+      "explanation": "Un 403 vient souvent d'un répertoire parent sans x pour www-data, d'un index absent, d'une directive deny ou d'AppArmor/SELinux. namei -l affiche les droits de chaque composant du chemin. Le journal d'erreurs nginx donne la raison exacte.",
+      "example": "/var/log/nginx/error.log : open() \"/home/dev/site/index.html\" failed (13: Permission denied) → /home/dev est en 750.",
+      "command": "namei -l /var/www/site/index.html\nsudo find /var/www -type d -exec chmod 755 {} + ; sudo find /var/www -type f -exec chmod 644 {} +\nsudo tail /var/log/nginx/error.log",
+      "pitfall": "Corriger un symptôme en affaiblissant la sécurité.",
+      "followup": "Pourquoi le serveur web ne devrait-il pas pouvoir écrire dans ses propres fichiers de code ?",
+      "skills": ["Permissions", "Sécurité Linux"], "sources": ["man 1 namei"]
+    },
+    {
+      "id": "lin-4-08", "subdomain": "Systemd", "level": 4, "type": "config_reading", "format": "multiple",
+      "prompt": "Voici une unité systemd. Quelles affirmations sont vraies ?",
+      "context": "[Unit]\nDescription=API interne\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=api\nExecStart=/opt/api/bin/server --port 8080\nRestart=on-failure\nRestartSec=5\nNoNewPrivileges=yes\nProtectSystem=strict\nReadWritePaths=/var/lib/api\n\n[Install]\nWantedBy=multi-user.target",
+      "choices": [
+        {"text": "Le service tourne sous l'utilisateur api, pas en root", "correct": true, "why": "User=api."},
+        {"text": "Il est relancé 5 secondes après un plantage, pas après un arrêt propre", "correct": true, "why": "Restart=on-failure + RestartSec=5."},
+        {"text": "Il ne peut écrire que dans /var/lib/api (le reste du système est en lecture seule pour lui)", "correct": true, "why": "ProtectSystem=strict + ReadWritePaths."},
+        {"text": "Il démarre automatiquement au boot dès que le fichier est copié", "why": "Il faut systemctl enable (lien dans multi-user.target.wants)."},
+        {"text": "NoNewPrivileges lui permet d'utiliser sudo", "why": "C'est l'inverse : il interdit tout gain de privilèges (setuid, sudo)."}
+      ],
+      "expected": "Vrai : utilisateur api, redémarrage sur échec après 5 s, écriture limitée à /var/lib/api.",
+      "explanation": "systemd offre un durcissement puissant : NoNewPrivileges, ProtectSystem, ProtectHome, PrivateTmp, CapabilityBoundingSet… « systemd-analyze security » note l'exposition d'une unité. Après modification : systemctl daemon-reload.",
+      "example": "systemd-analyze security api.service → Overall exposure level: 4.2 MEDIUM",
+      "command": "sudo systemctl daemon-reload\nsudo systemctl enable --now api\nsystemd-analyze security api.service",
+      "pitfall": "Oublier daemon-reload après avoir modifié une unité.",
+      "followup": "Quelle est la différence entre After= et Wants= ?",
+      "skills": ["systemd", "Durcissement"], "sources": ["man 5 systemd.exec", "man 5 systemd.service"]
+    },
+    {
+      "id": "lin-5-01", "subdomain": "Administration de serveurs", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Le noyau tue régulièrement ta base de données (OOM killer) sur un serveur de 16 Go. Explique comment analyser le problème et quelles solutions envisager, avec leurs compromis.",
+      "rubric": [
+        {"label": "Confirmer l'OOM dans les logs noyau", "weight": 2, "any": ["dmesg", "journalctl -k", "out of memory", "oom-kill", "oom_kill"]},
+        {"label": "Identifier la consommation : processus, RSS, croissance", "weight": 2, "any": ["rss", "ps", "top", "smem", "pmap", "croissance", "fuite"]},
+        {"label": "Dimensionner la base (buffers/shared_buffers/innodb_buffer_pool)", "weight": 2, "any": ["buffer", "shared_buffers", "innodb", "configuration de la base", "work_mem"]},
+        {"label": "Protéger le processus critique (oom_score_adj / OOMScoreAdjust)", "weight": 2, "any": ["oom_score_adj", "oomscoreadjust", "oom score"]},
+        {"label": "Limiter les autres (cgroups, MemoryMax)", "weight": 1, "any": ["cgroup", "memorymax", "memoryhigh", "limite"]},
+        {"label": "Swap/ZRAM et overcommit en connaissance de cause", "weight": 1, "any": ["swap", "zram", "overcommit"]},
+        {"label": "Superviser la mémoire pour anticiper", "weight": 1, "any": ["supervision", "monitoring", "prometheus", "alerte", "psi"]}
+      ],
+      "min_words": 50,
+      "expected": "journalctl -k | grep -i oom pour voir qui consommait ; mesurer la mémoire par processus et dans le temps ; vérifier la configuration mémoire de la base vs RAM ; protéger la base (OOMScoreAdjust=-900) et limiter les autres services (MemoryMax=) ; ajouter swap/ZRAM pour amortir les pics ; superviser (PSI, Prometheus). Compromis : protéger la base fait tuer d'autres services ; ajouter du swap peut dégrader la latence ; la vraie solution peut être de corriger une fuite ou d'augmenter la RAM.",
+      "explanation": "L'OOM killer choisit une victime selon oom_score (taille mémoire + ajustement). La base, souvent le plus gros processus, est choisie même si un autre service est fautif. La démarche experte sépare le symptôme (meurtre de la base) de la cause (qui consomme) et traite les deux.",
+      "example": "Out of memory: Killed process 2210 (mysqld) total-vm:9.1G, anon-rss:7.8G",
+      "command": "journalctl -k | grep -iE 'oom|killed process'\ncat /proc/$(pidof mysqld)/oom_score\nsystemctl edit mysql   # [Service] OOMScoreAdjust=-900\ncat /proc/pressure/memory",
+      "pitfall": "Mettre vm.overcommit_memory=2 sans calcul : des applications légitimes échouent à allouer.",
+      "followup": "Qu'apporte la métrique PSI (/proc/pressure/memory) par rapport à free ?",
+      "time": 420,
+      "skills": ["Mémoire", "OOM", "systemd"], "sources": ["https://docs.kernel.org/admin-guide/mm/concepts.html", "man 5 systemd.resource-control"]
+    },
+    {
+      "id": "lin-5-02", "subdomain": "Sécurisation Ubuntu", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Conçois une stratégie de sauvegarde pour un serveur de production (base de données + fichiers). Elle doit résister à une erreur humaine et à un rançongiciel.",
+      "rubric": [
+        {"label": "Règle 3-2-1 (3 copies, 2 supports, 1 hors site)", "weight": 2, "any": ["3-2-1", "hors site", "hors-site", "externalis", "offsite"]},
+        {"label": "Copie immuable / hors ligne / non accessible depuis le serveur", "weight": 3, "any": ["immuable", "immutable", "hors ligne", "offline", "air.?gap", "pull", "append-only", "worm", "object lock"]},
+        {"label": "Sauvegarde cohérente de la base (dump/snapshot, pas copie à chaud des fichiers)", "weight": 2, "any": ["pg_dump", "mysqldump", "mariabackup", "xtrabackup", "pg_basebackup", "snapshot", "coherent"]},
+        {"label": "Tests de restauration réguliers", "weight": 3, "any": ["test.*restaur", "restauration.*test", "restaurer regulierement", "exercice de restauration"]},
+        {"label": "RPO/RTO et rétention/versions", "weight": 1, "any": ["rpo", "rto", "retention", "versions", "historique"]},
+        {"label": "Chiffrement et supervision des sauvegardes", "weight": 1, "any": ["chiffr", "encrypt", "alerte", "supervision", "monitoring"]}
+      ],
+      "min_words": 50,
+      "expected": "Définir RPO/RTO ; dumps cohérents (pg_dump/mariabackup) + fichiers via un outil dédupliqué chiffré (restic/borg) ; règle 3-2-1 avec une copie immuable ou tirée (pull) par un serveur que la production ne peut pas modifier ; rétention avec plusieurs versions ; alertes en cas d'échec ; tests de restauration planifiés et documentés.",
+      "explanation": "Un rançongiciel qui obtient les droits du serveur chiffre aussi les sauvegardes accessibles en écriture. Il faut donc une copie que le serveur compromis ne peut pas altérer. Et une sauvegarde jamais restaurée n'est qu'une hypothèse.",
+      "example": "Restic vers un stockage S3 avec Object Lock (rétention immuable 30 jours) + restauration test mensuelle dans une VM.",
+      "command": "pg_dump -Fc mabase > /backup/mabase.dump\nrestic -r s3:… backup /srv /backup\nrestic -r s3:… check && restic -r s3:… restore latest --target /tmp/test",
+      "pitfall": "Copier /var/lib/mysql à chaud : les fichiers obtenus sont incohérents et souvent irrécupérables.",
+      "followup": "Comment prouver à la direction que le RTO de 4 h est tenable ?",
+      "time": 420,
+      "skills": ["Sauvegardes", "Résilience"], "sources": ["ANSSI - Attaques par rançongiciels, guide de prévention", "https://restic.readthedocs.io/"]
+    },
+    {
+      "id": "lin-5-03", "subdomain": "Performance Linux", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "La latence d'une API sur Linux grimpe aléatoirement (p99 × 10) sans que la charge CPU moyenne change. Propose une méthode d'investigation structurée.",
+      "rubric": [
+        {"label": "Méthode structurée (USE : utilisation, saturation, erreurs) par ressource", "weight": 2, "any": ["use method", "methode use", "utilisation.*saturation", "saturation", "chaque ressource"]},
+        {"label": "Corréler dans le temps (métriques, logs, p99 vs moyenne)", "weight": 2, "any": ["correl", "chronolog", "p99", "percentile", "moyenne"]},
+        {"label": "I/O et stockage (iostat await, fsync)", "weight": 1, "any": ["iostat", "await", "i/o", "disque", "fsync"]},
+        {"label": "Pression mémoire / GC / swap (PSI, vmstat)", "weight": 1, "any": ["psi", "pressure", "vmstat", "swap", "garbage", "gc"]},
+        {"label": "Réseau (retransmissions, files, ss -ti)", "weight": 1, "any": ["retransmi", "ss -ti", "netstat -s", "nstat", "reseau"]},
+        {"label": "Profilage/traçage (perf, eBPF, bpftrace, offcputime)", "weight": 2, "any": ["perf", "ebpf", "bpftrace", "bcc", "offcpu", "flame"]},
+        {"label": "Dépendances externes (DB, DNS, verrous)", "weight": 1, "any": ["dns", "base de donnees", "verrou", "lock", "dependance"]}
+      ],
+      "min_words": 50,
+      "expected": "Mesurer et corréler le p99 dans le temps ; appliquer la méthode USE à CPU (y compris throttling cgroup, steal), mémoire (PSI, GC), disque (await), réseau (retransmissions) ; examiner les dépendances (DNS, DB, verrous) ; profiler hors-CPU avec eBPF (offcputime, biolatency, runqlat) et perf.",
+      "explanation": "La moyenne masque les pics. Un CPU moyen bas n'exclut pas un throttling de cgroup, une file d'exécution saturée par moments, des I/O lentes ou un temps passé hors CPU (attentes). Les outils eBPF mesurent directement ces latences.",
+      "example": "runqlat révèle des attentes ordonnanceur de 50 ms dues au CPU quota d'un conteneur (cpu.max).",
+      "command": "sudo runqlat-bpfcc 10 1\nsudo biolatency-bpfcc 10 1\ncat /sys/fs/cgroup/<svc>/cpu.stat   # nr_throttled\nnstat -az | grep -i retrans",
+      "pitfall": "Augmenter les ressources au hasard sans hypothèse vérifiable.",
+      "followup": "Comment le throttling CFS (cpu.max) provoque-t-il des pics de latence ?",
+      "time": 420,
+      "skills": ["Performance", "eBPF", "Méthodologie"], "sources": ["https://www.brendangregg.com/usemethod.html"]
+    },
+    {
+      "id": "lin-5-04", "subdomain": "Sécurisation Ubuntu", "level": 5, "type": "command_analysis", "format": "single",
+      "prompt": "Lors d'un audit, tu trouves ce fichier. Quel est le risque ?",
+      "context": "$ ls -l /usr/local/bin/backup-helper\n-rwsr-xr-x 1 root root 16840 mars  2 10:11 /usr/local/bin/backup-helper\n$ strings /usr/local/bin/backup-helper | grep tar\ntar czf /backup/home.tgz /home",
+      "choices": [
+        {"text": "Binaire setuid root qui appelle « tar » sans chemin absolu : un utilisateur peut placer son propre « tar » dans le PATH et obtenir un shell root", "correct": true, "why": "Détournement du PATH sur un binaire SUID."},
+        {"text": "Aucun risque, le fichier appartient à root", "why": "C'est justement le bit s qui fait s'exécuter le programme avec les droits de root."},
+        {"text": "Le risque est seulement que la sauvegarde soit lisible", "why": "Le risque principal est l'élévation de privilèges."},
+        {"text": "Le fichier est trop gros", "why": "Sans rapport."}
+      ],
+      "expected": "Élévation de privilèges par détournement du PATH (SUID + appel relatif).",
+      "explanation": "Le bit setuid (s à la place du x propriétaire) exécute le programme avec l'UID du propriétaire. S'il appelle system(\"tar …\") sans chemin absolu ni PATH nettoyé, l'utilisateur contrôle quel « tar » est exécuté. Correction : supprimer le SUID et utiliser une règle sudo précise ou un service systemd.",
+      "example": "Ce type de faille est un classique des CTF et des audits internes (GTFOBins).",
+      "command": "sudo find / -xdev -perm -4000 -type f 2>/dev/null\nsudo chmod u-s /usr/local/bin/backup-helper",
+      "pitfall": "Créer des binaires SUID « maison » pour éviter de configurer sudo.",
+      "followup": "Pourquoi les scripts shell SUID sont-ils ignorés par le noyau Linux ?",
+      "skills": ["Escalade de privilèges", "Audit Linux"], "sources": ["https://gtfobins.github.io/", "man 2 execve"]
+    },
+    {
+      "id": "lin-5-05", "subdomain": "Administration de serveurs", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Tu dois appliquer une mise à jour du noyau sur un parc de 50 serveurs Ubuntu de production. Décris un processus sûr.",
+      "rubric": [
+        {"label": "Tester d'abord sur un environnement de préproduction / canari", "weight": 3, "any": ["preprod", "recette", "staging", "canari", "canary", "test", "pilote"]},
+        {"label": "Déploiement progressif par vagues", "weight": 2, "any": ["vague", "progressif", "rolling", "par lots", "par groupe"]},
+        {"label": "Retrait du trafic / maintenance planifiée / redondance", "weight": 2, "any": ["drain", "retirer du load", "load balancer", "maintenance", "fenetre", "redondan"]},
+        {"label": "Plan de retour arrière (ancien noyau dans GRUB, snapshot)", "weight": 2, "any": ["retour arriere", "rollback", "grub", "ancien noyau", "snapshot"]},
+        {"label": "Vérifications post-redémarrage (services, uname -r, supervision)", "weight": 2, "any": ["uname -r", "verif", "supervision", "monitoring", "smoke"]},
+        {"label": "Automatisation (Ansible) et livepatch si pertinent", "weight": 1, "any": ["ansible", "livepatch", "automatis"]}
+      ],
+      "min_words": 40,
+      "expected": "Lire les notes de version/CVE ; tester sur préproduction ; serveur canari ; vagues successives en retirant chaque serveur du répartiteur ; redémarrage, vérifications (uname -r, services, métriques) ; conserver l'ancien noyau dans GRUB pour revenir en arrière ; automatiser avec Ansible (serial) ; envisager Canonical Livepatch pour les correctifs critiques sans redémarrage.",
+      "explanation": "Un changement de noyau peut casser un pilote, un module DKMS ou modifier les performances. La gestion du changement réduit le rayon d'impact : petit périmètre d'abord, observation, puis extension, avec un retour arrière préparé.",
+      "example": "Ansible : serial: \"10%\", max_fail_percentage: 0, et un handler de reboot avec wait_for_connection.",
+      "command": "apt list --installed 'linux-image-*'\nsudo needrestart -k\ncat /var/run/reboot-required.pkgs",
+      "pitfall": "Redémarrer tous les serveurs d'un cluster en même temps.",
+      "followup": "Quels risques présente un module DKMS (ex. pilote réseau) lors d'une mise à jour de noyau ?",
+      "time": 360,
+      "skills": ["Gestion du changement", "Administration de serveurs"], "sources": ["https://ubuntu.com/security/livepatch"]
+    },
+    {
+      "id": "lin-5-06", "subdomain": "Bash scripting", "level": 5, "type": "script_analysis", "format": "rubric",
+      "prompt": "Ce script de rotation tourne en cron toutes les minutes sur plusieurs serveurs. Identifie les problèmes de conception et propose des corrections.",
+      "context": "#!/bin/bash\nfor f in $(ls /data/incoming/*.csv); do\n  mv $f /data/processing/\n  /opt/etl/import /data/processing/$(basename $f)\n  rm /data/processing/$(basename $f)\ndone",
+      "rubric": [
+        {"label": "Exécutions concurrentes : verrou (flock)", "weight": 3, "any": ["flock", "verrou", "lock", "concurren", "chevauch", "deux instances"]},
+        {"label": "Parsing de ls / noms avec espaces : boucle sur glob et guillemets", "weight": 2, "any": ["guillemet", "quote", "espace", "ls", "glob"]},
+        {"label": "Supprimer même si l'import échoue : tester le code retour", "weight": 2, "any": ["code retour", "echec", "set -e", "\\|\\|", "if ", "erreur"]},
+        {"label": "Fichier encore en cours d'écriture (mv atomique / fichier temporaire)", "weight": 2, "any": ["en cours d'ecriture", "partiel", "atomique", "\\.tmp", "incomplet", "inotify"]},
+        {"label": "Journaliser et conserver les fichiers en erreur", "weight": 1, "any": ["log", "journal", "quarantaine", "failed", "erreur/"]}
+      ],
+      "min_words": 35,
+      "expected": "Ajouter flock -n pour empêcher deux exécutions simultanées ; for f in /data/incoming/*.csv avec \"$f\" (et nullglob) ; vérifier le code retour de import avant rm, sinon déplacer en /data/failed ; ne traiter que des fichiers complets (le producteur écrit en .tmp puis renomme) ; journaliser ; idéalement remplacer cron par un timer systemd ou inotify.",
+      "explanation": "Un script lancé chaque minute dont l'exécution dépasse une minute se chevauche avec la suivante : deux instances traitent le même fichier. Le rm inconditionnel détruit les données lorsque l'import échoue. Le producteur peut encore écrire le fichier quand il est déplacé.",
+      "example": "exec 9>/run/lock/etl.lock; flock -n 9 || exit 0",
+      "command": "#!/usr/bin/env bash\nset -euo pipefail\nshopt -s nullglob\nexec 9>/run/lock/etl.lock\nflock -n 9 || exit 0\nfor f in /data/incoming/*.csv; do\n  dst=\"/data/processing/$(basename \"$f\")\"\n  mv -- \"$f\" \"$dst\"\n  if /opt/etl/import \"$dst\"; then rm -- \"$dst\"; else mv -- \"$dst\" /data/failed/; logger -t etl \"échec $dst\"; fi\ndone",
+      "pitfall": "Utiliser $(ls …) dans une boucle for.",
+      "followup": "Comment rendre ce traitement idempotent (relançable sans effet de bord) ?",
+      "time": 360,
+      "skills": ["Bash", "Robustesse", "Automatisation"], "sources": ["man 1 flock", "https://mywiki.wooledge.org/ParsingLs"]
+    },
+    {
+      "id": "lin-6-01", "subdomain": "Administration de serveurs", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es administrateur système. Un serveur Ubuntu hébergeant l'application web de l'entreprise devient inaccessible (les utilisateurs ont une erreur 502). Identifie les causes possibles, les commandes à utiliser, examine services, journaux et réseau, propose un plan de résolution et justifie tes choix.",
+      "rubric": [
+        {"label": "Interpréter le 502 : le proxy répond, le backend non", "weight": 3, "any": ["502", "bad gateway", "backend", "amont", "upstream", "application derriere"]},
+        {"label": "État des services (nginx + application + base)", "weight": 2, "any": ["systemctl status", "systemctl", "service"]},
+        {"label": "Journaux : nginx error.log + journal de l'application", "weight": 2, "any": ["error\\.log", "journalctl", "logs?"]},
+        {"label": "Écoute et connectivité du backend (ss, curl local)", "weight": 2, "any": ["ss -", "curl", "127\\.0\\.0\\.1", "localhost", "socket", "port"]},
+        {"label": "Ressources : disque, mémoire/OOM, CPU", "weight": 2, "any": ["df", "free", "oom", "memoire", "disque", "top"]},
+        {"label": "Changements récents (déploiement, mises à jour)", "weight": 2, "any": ["changement", "deploiement", "mise a jour", "recent", "apt history", "git log"]},
+        {"label": "Plan : rétablir le service d'abord, puis cause racine", "weight": 2, "any": ["retablir", "restaurer le service", "contournement", "rollback", "cause racine", "post-mortem", "postmortem"]},
+        {"label": "Communication et documentation de l'incident", "weight": 1, "any": ["communi", "informer", "document", "rapport", "ticket"]}
+      ],
+      "penalties": [{"pattern": "chmod\\s+-?r?\\s*777", "malus": 0.2, "hint": "chmod 777 n'est jamais une correction acceptable."},
+                    {"pattern": "desactiv\\w* (le )?pare-?feu|ufw disable|setenforce 0", "malus": 0.15, "hint": "Désactiver une protection n'est pas une solution."}],
+      "min_words": 80,
+      "expected": "1) Qualifier : 502 = nginx fonctionne mais n'obtient pas de réponse valide du backend. 2) systemctl status nginx app ; tail /var/log/nginx/error.log (connect() failed (111) → backend arrêté ; upstream timed out → backend lent). 3) ss -ltnp : l'application écoute-t-elle sur le port/socket attendu ? curl -v http://127.0.0.1:8000/health. 4) journalctl -u app -n 200 : exception, configuration, base injoignable. 5) Ressources : df -h, free -h, journalctl -k | grep -i oom, top. 6) Changements récents : déploiement, /var/log/apt/history.log. 7) Plan : rétablir vite (restart contrôlé, rollback de version, libérer le disque), vérifier, communiquer ; puis analyse de cause racine, correctifs durables (supervision, healthcheck, alertes disque), post-mortem.",
+      "explanation": "Un professionnel commence par interpréter le symptôme (le code 502 localise déjà la panne entre proxy et application), procède par couches, privilégie la restauration rapide du service avec un minimum de risque, puis traite la cause racine. Chaque commande doit valider ou éliminer une hypothèse.",
+      "example": "error.log : connect() to unix:/run/app.sock failed (2: No such file or directory) → l'application a planté au démarrage car /var est plein (logs non rotés).",
+      "command": "sudo tail -n 50 /var/log/nginx/error.log\nsystemctl status app nginx\nsudo ss -ltnpx | grep -E 'app|8000'\ncurl -sv http://127.0.0.1:8000/health\njournalctl -u app -n 200 --no-pager\ndf -h; free -h; journalctl -k | grep -i oom\nless /var/log/apt/history.log",
+      "pitfall": "Redémarrer le serveur en boucle sans lire les journaux, ou corriger sans communiquer.",
+      "followup": "Quelles alertes de supervision auraient permis de détecter ce problème avant les utilisateurs ?",
+      "time": 900,
+      "skills": ["Gestion d'incident", "Diagnostic", "nginx", "Méthodologie"], "sources": ["https://sre.google/sre-book/effective-troubleshooting/"]
+    },
+    {
+      "id": "lin-6-02", "subdomain": "Sécurisation Ubuntu", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Un auditeur signale que des serveurs Ubuntu de ton parc ont des configurations hétérogènes (SSH, pare-feu, mises à jour). On te demande de rendre la sécurité homogène, vérifiable et durable sur 200 serveurs. Présente ta démarche.",
+      "rubric": [
+        {"label": "Référentiel de durcissement (CIS, ANSSI, Ubuntu Security Guide)", "weight": 2, "any": ["cis", "anssi", "usg", "ubuntu security guide", "referentiel", "benchmark"]},
+        {"label": "État des lieux / audit automatisé (Lynis, OpenSCAP, USG audit)", "weight": 2, "any": ["lynis", "openscap", "oscap", "usg audit", "audit", "inventaire", "etat des lieux"]},
+        {"label": "Configuration as code (Ansible/Puppet/Salt) versionnée", "weight": 3, "any": ["ansible", "puppet", "salt", "chef", "as code", "git"]},
+        {"label": "Déploiement progressif et tests", "weight": 2, "any": ["progressif", "pilote", "vague", "test", "preprod", "canari"]},
+        {"label": "Détection de dérive et conformité continue", "weight": 2, "any": ["derive", "drift", "conformite continue", "periodique", "rapport", "check mode", "--check"]},
+        {"label": "Exceptions documentées et gestion des risques", "weight": 1, "any": ["exception", "derogation", "risque", "justifi"]}
+      ],
+      "min_words": 70,
+      "expected": "Choisir un référentiel (CIS Level 1 / USG, recommandations ANSSI) adapté aux usages ; inventorier et auditer l'existant (usg audit, Lynis, OpenSCAP) ; écrire les règles en code (rôles Ansible versionnés, revus) ; tester sur un groupe pilote, puis déployer par vagues ; mesurer en continu (ansible --check --diff, scans planifiés, tableau de bord de conformité) ; gérer les exceptions documentées avec acceptation du risque.",
+      "explanation": "À 200 serveurs, la sécurité manuelle dérive inévitablement. La configuration en code rend l'état souhaité explicite, reproductible et auditable ; la mesure continue détecte les écarts ; le déploiement progressif évite de casser la production avec un durcissement trop strict.",
+      "example": "sudo usg audit cis_level1_server → rapport HTML ; puis un rôle Ansible « baseline » appliqué chaque nuit en mode check.",
+      "command": "sudo usg audit cis_level1_server\nsudo lynis audit system\nansible-playbook baseline.yml --check --diff -l pilote",
+      "pitfall": "Appliquer un profil CIS complet d'un coup en production : risque de casser des services légitimes.",
+      "followup": "Comment prouver la conformité à un auditeur sans accès direct aux serveurs ?",
+      "time": 900,
+      "skills": ["Durcissement", "Ansible", "Conformité"], "sources": ["https://ubuntu.com/security/certifications/docs/usg", "https://cyber.gouv.fr/publications/recommandations-de-securite-relatives-un-systeme-gnulinux"]
+    },
+    {
+      "id": "lin-6-03", "subdomain": "Diagnostic système", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Après un redémarrage planifié, un serveur de base de données reste bloqué en « emergency mode ». Tu as un accès console. Les utilisateurs attendent. Que fais-tu ?",
+      "rubric": [
+        {"label": "Lire la cause : journalctl -xb / systemctl --failed", "weight": 3, "any": ["journalctl -xb", "journalctl -b", "systemctl --failed", "list-units --failed", "journalctl"]},
+        {"label": "Suspecter fstab / disque absent / fsck", "weight": 3, "any": ["fstab", "uuid", "montage", "mount", "fsck", "disque"]},
+        {"label": "Corriger prudemment (nofail, UUID, remonter / en rw)", "weight": 2, "any": ["nofail", "mount -o remount,rw", "remount", "commenter", "corriger"]},
+        {"label": "Vérifier l'intégrité des données avant de relancer la base", "weight": 2, "any": ["integrite", "fsck", "verifier.*base", "coheren", "donnees"]},
+        {"label": "Communication et post-mortem (pourquoi le changement n'a pas été testé)", "weight": 1, "any": ["communi", "post-mortem", "postmortem", "documenter", "informer"]}
+      ],
+      "min_words": 50,
+      "expected": "Lire journalctl -xb et systemctl --failed : souvent un montage de /etc/fstab en échec (disque/UUID changé, volume réseau absent) ou un fsck nécessaire. Corriger : mount -o remount,rw / ; vérifier les UUID (blkid) ; corriger ou commenter la ligne / ajouter nofail ; fsck si demandé sur le volume démonté ; findmnt --verify ; redémarrer ; vérifier l'intégrité de la base avant de rouvrir ; communiquer ; post-mortem (pourquoi le changement de fstab n'a pas été validé avant).",
+      "explanation": "Le mode urgence apparaît quand une unité requise au démarrage échoue, typiquement local-fs.target à cause d'un montage. Le réflexe pro : lire la cause exacte plutôt que deviner, corriger le minimum, valider, puis tirer les enseignements.",
+      "example": "« Dependency failed for /data » : le disque de données a été remplacé et son UUID a changé.",
+      "command": "journalctl -xb -p err\nsystemctl --failed\nmount -o remount,rw /\nblkid\nfindmnt --verify\nsystemctl daemon-reload && systemctl default",
+      "pitfall": "Lancer fsck sur un système de fichiers monté en lecture-écriture.",
+      "followup": "Comment éviter qu'un montage non critique bloque tout le démarrage ?",
+      "time": 600,
+      "skills": ["Démarrage", "fstab", "Gestion d'incident"], "sources": ["man 7 systemd.special", "man 5 fstab"]
+    },
+    {
+      "id": "lin-6-04", "subdomain": "Gestion des logs", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — La direction veut pouvoir reconstituer « qui a fait quoi » sur les 30 serveurs Linux pendant un an, y compris les actions des administrateurs. Conçois la solution de journalisation.",
+      "rubric": [
+        {"label": "Centralisation hors des serveurs (rsyslog/journald remote, SIEM)", "weight": 3, "any": ["centralis", "rsyslog", "syslog-ng", "journal-remote", "siem", "wazuh", "elk", "loki", "graylog"]},
+        {"label": "Traçabilité des commandes admin (auditd, sudo logs, comptes nominatifs)", "weight": 3, "any": ["auditd", "execve", "sudo", "nominatif", "compte personnel", "tlog", "session recording"]},
+        {"label": "Intégrité/immutabilité des logs (droits, TLS, WORM, signature)", "weight": 2, "any": ["integrite", "immuable", "tls", "signature", "worm", "append", "non modifiable"]},
+        {"label": "Horodatage synchronisé (NTP/chrony)", "weight": 2, "any": ["ntp", "chrony", "horodat", "timesyncd", "synchronis"]},
+        {"label": "Rétention, volume, conformité RGPD", "weight": 1, "any": ["retention", "1 an", "un an", "volume", "rgpd", "stockage"]},
+        {"label": "Alertes et revue régulière", "weight": 1, "any": ["alerte", "revue", "correlation", "detection"]}
+      ],
+      "min_words": 60,
+      "expected": "Comptes nominatifs + sudo (pas de compte partagé) ; auditd (règles execve pour euid=0, modifications de /etc, sudoers) ; journaux envoyés en temps réel via TLS vers un collecteur/SIEM sur lequel les admins des serveurs n'ont pas de droit d'effacement ; horloge synchronisée (chrony) ; rétention 1 an dimensionnée, accès restreint, conforme au RGPD (information des salariés) ; alertes sur événements sensibles et revue périodique.",
+      "explanation": "Un journal local peut être effacé par l'attaquant ou l'administrateur qu'il est censé contrôler. La preuve exige centralisation, intégrité, horodatage fiable et identité nominative. Les logs d'administrateurs concernent des salariés : la conformité RGPD et l'information préalable sont nécessaires.",
+      "example": "-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k admin_cmds",
+      "command": "sudo apt install auditd\nsudo auditctl -l\nsudo ausearch -k admin_cmds --start today\nchronyc tracking",
+      "pitfall": "Utiliser un compte « admin » partagé : impossible d'attribuer une action à une personne.",
+      "followup": "Comment estimer le volume de stockage nécessaire pour un an de journaux ?",
+      "time": 900,
+      "skills": ["Journalisation", "auditd", "Conformité"], "sources": ["man 8 auditctl", "ANSSI - Recommandations de sécurité pour la mise en œuvre d'un système de journalisation"]
+    },
+    {
+      "id": "lin-6-05", "subdomain": "Administration de serveurs", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Le serveur de fichiers Samba d'une PME (Ubuntu 20.04, fin de support standard) doit migrer vers Ubuntu 24.04 avec une interruption minimale et sans perte de droits d'accès. Présente ton plan.",
+      "rubric": [
+        {"label": "Inventaire : partages, utilisateurs/groupes, ACL, volumétrie, dépendances", "weight": 2, "any": ["inventaire", "acl", "partages", "smb\\.conf", "volum", "dependance"]},
+        {"label": "Nouveau serveur en parallèle plutôt qu'une mise à niveau en place", "weight": 2, "any": ["nouveau serveur", "parallele", "neuf", "installation propre", "nouvelle machine"]},
+        {"label": "Synchronisation préalable puis delta final (rsync -aAX)", "weight": 3, "any": ["rsync", "-aax", "delta", "synchronis", "acl"]},
+        {"label": "Tests de recette avec des utilisateurs réels", "weight": 2, "any": ["recette", "test", "utilisateurs pilote", "valider"]},
+        {"label": "Bascule planifiée (DNS/alias), communication, retour arrière", "weight": 2, "any": ["bascule", "dns", "alias", "cname", "retour arriere", "rollback", "communi"]},
+        {"label": "Sauvegarde vérifiée avant toute opération", "weight": 1, "any": ["sauvegarde", "backup"]}
+      ],
+      "min_words": 60,
+      "expected": "Sauvegarde vérifiée ; inventaire (smb.conf, comptes, groupes, ACL POSIX/étendues, quotas, volumétrie, clients) ; installer un serveur 24.04 neuf ; rsync -aAXH initial pendant les heures ouvrées ; recette avec des utilisateurs pilotes ; bascule hors heures : passer l'ancien en lecture seule, rsync delta final, basculer le nom DNS (alias), vérifier ; garder l'ancien serveur intact quelques jours pour retour arrière ; communication avant/après.",
+      "explanation": "La migration en parallèle permet de tester sans risque et de revenir en arrière instantanément (rebasculer le DNS). La synchronisation en deux temps réduit l'interruption au delta final. Les ACL et attributs étendus (-A -X) sont essentiels pour conserver les droits.",
+      "example": "rsync initial : 6 h pour 2 To ; delta final la nuit de la bascule : 12 min.",
+      "command": "sudo rsync -aAXH --numeric-ids --info=progress2 old:/srv/samba/ /srv/samba/\ntestparm -s\ngetfacl -R /srv/samba > acl-backup.txt",
+      "pitfall": "Faire do-release-upgrade sur deux versions d'un coup sur le serveur de production sans plan de retour arrière.",
+      "followup": "Pourquoi l'option --numeric-ids est-elle importante ici ?",
+      "time": 900,
+      "skills": ["Migration", "Samba", "Gestion du changement"], "sources": ["man 1 rsync", "https://www.samba.org/samba/docs/"]
+    }
+  ]
+}

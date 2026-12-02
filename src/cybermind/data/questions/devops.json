@@ -1,0 +1,528 @@
+{
+  "domain": "devops",
+  "questions": [
+    {
+      "id": "ops-1-01", "subdomain": "Docker", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence principale entre un conteneur et une machine virtuelle ?",
+      "choices": [
+        {"text": "Un conteneur partage le noyau de l'hôte et isole des processus ; une VM émule une machine complète avec son propre noyau", "correct": true, "why": "Isolation au niveau OS (namespaces, cgroups) vs virtualisation matérielle."},
+        {"text": "Un conteneur est forcément plus sécurisé qu'une VM", "why": "L'isolation d'une VM est généralement plus forte (noyau séparé)."},
+        {"text": "Une VM démarre plus vite qu'un conteneur", "why": "C'est l'inverse : un conteneur démarre en millisecondes."},
+        {"text": "Les conteneurs ne fonctionnent que sous Windows", "why": "Ils reposent sur des fonctions du noyau Linux."}
+      ],
+      "expected": "Conteneur = processus isolés partageant le noyau de l'hôte ; VM = système complet avec son propre noyau sur un hyperviseur.",
+      "explanation": "Les conteneurs utilisent les namespaces (isolation des PID, du réseau, des montages…) et les cgroups (limites de ressources) du noyau Linux. Ils sont légers et rapides, mais une faille du noyau peut affecter tous les conteneurs. Les VM offrent une isolation plus forte au prix de ressources plus importantes.",
+      "example": "docker run --rm alpine uname -r affiche la version du noyau de l'hôte.",
+      "command": "docker run --rm alpine uname -r\nuname -r\nlsns   # namespaces actifs",
+      "pitfall": "Considérer un conteneur comme une frontière de sécurité équivalente à une VM.",
+      "followup": "Que sont les namespaces et les cgroups ?",
+      "skills": ["Conteneurs", "Virtualisation"], "sources": ["man 7 namespaces", "man 7 cgroups"]
+    },
+    {
+      "id": "ops-1-02", "subdomain": "Docker", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre une image Docker et un conteneur ?",
+      "choices": [
+        {"text": "L'image est un modèle en lecture seule (couches) ; le conteneur est une instance en cours d'exécution de cette image avec une couche modifiable", "correct": true, "why": "Comme une classe et ses objets."},
+        {"text": "Ce sont des synonymes", "why": "Faux."},
+        {"text": "L'image est le fichier de configuration docker-compose.yml", "why": "Compose décrit des services."},
+        {"text": "Le conteneur est une sauvegarde de l'image", "why": "Faux."}
+      ],
+      "expected": "Image = modèle immuable ; conteneur = instance exécutée.",
+      "explanation": "Une image est construite à partir d'un Dockerfile en couches empilées. Plusieurs conteneurs peuvent tourner depuis la même image. Les modifications faites dans un conteneur sont perdues à sa suppression, sauf si elles sont dans un volume.",
+      "example": "docker run -d --name web1 nginx:1.27 et docker run -d --name web2 nginx:1.27 : deux conteneurs, une image.",
+      "command": "docker images\ndocker ps -a\ndocker history nginx:1.27",
+      "pitfall": "Stocker des données importantes dans le conteneur sans volume.",
+      "followup": "Qu'est-ce qu'un volume Docker et quand l'utiliser ?",
+      "skills": ["Docker"], "sources": ["https://docs.docker.com/get-started/"]
+    },
+    {
+      "id": "ops-1-03", "subdomain": "CI/CD", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie l'intégration continue (CI) ?",
+      "choices": [
+        {"text": "Intégrer fréquemment le code dans une branche commune, avec une construction et des tests automatiques à chaque modification", "correct": true, "why": "Détecter les problèmes tôt."},
+        {"text": "Déployer en production chaque nuit sans tests", "why": "Ni CI ni bonne pratique."},
+        {"text": "Travailler sans jamais fusionner les branches", "why": "C'est l'inverse."},
+        {"text": "Installer en continu des mises à jour sur les postes", "why": "Sans rapport."}
+      ],
+      "expected": "Fusions fréquentes + build et tests automatisés à chaque modification.",
+      "explanation": "La CI réduit les conflits et détecte les régressions quelques minutes après leur introduction. Le déploiement continu (CD) prolonge la chaîne : livraison automatique vers les environnements une fois les tests passés.",
+      "example": "À chaque push, GitHub Actions lance lint + tests ; une demande de fusion ne peut pas être acceptée si la CI échoue.",
+      "command": "# .github/workflows/ci.yml : on: [push, pull_request]",
+      "pitfall": "Une CI qui reste « rouge » en permanence et que tout le monde ignore.",
+      "followup": "Quelle différence entre Continuous Delivery et Continuous Deployment ?",
+      "skills": ["CI/CD"], "sources": ["https://martinfowler.com/articles/continuousIntegration.html"]
+    },
+    {
+      "id": "ops-1-04", "subdomain": "Nginx et Apache", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Qu'est-ce qu'un reverse proxy ?",
+      "choices": [
+        {"text": "Un serveur placé devant des applications, qui reçoit les requêtes des clients et les transmet aux serveurs internes", "correct": true, "why": "Il représente les serveurs auprès des clients."},
+        {"text": "Un proxy utilisé par les employés pour sortir sur Internet", "why": "C'est un proxy « direct » (forward)."},
+        {"text": "Un VPN inversé", "why": "Faux."},
+        {"text": "Un pare-feu matériel", "why": "Faux."}
+      ],
+      "expected": "Intermédiaire côté serveur : terminaison TLS, répartition de charge, cache, routage vers les applications.",
+      "explanation": "Nginx, Apache, HAProxy, Traefik ou Caddy jouent ce rôle. Avantages : point unique pour TLS, en-têtes de sécurité, compression, limitation de débit ; les applications restent sur un réseau interne.",
+      "example": "location /api/ { proxy_pass http://127.0.0.1:8000; }",
+      "command": "sudo nginx -t\ncurl -I https://exemple.fr",
+      "pitfall": "Oublier de transmettre les en-têtes Host et X-Forwarded-For/Proto : l'application génère de mauvaises URL ou journalise l'IP du proxy.",
+      "followup": "Pourquoi l'application doit-elle faire confiance à X-Forwarded-For uniquement s'il vient du proxy ?",
+      "skills": ["Reverse proxy", "Nginx"], "sources": ["https://nginx.org/en/docs/http/ngx_http_proxy_module.html"]
+    },
+    {
+      "id": "ops-1-05", "subdomain": "Supervision", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre métriques et journaux (logs) ?",
+      "choices": [
+        {"text": "Les métriques sont des valeurs numériques mesurées dans le temps (CPU, latence) ; les journaux sont des événements textuels détaillés", "correct": true, "why": "Agrégé et léger vs détaillé et volumineux."},
+        {"text": "Les métriques ne servent qu'aux développeurs", "why": "Faux."},
+        {"text": "Les journaux remplacent les métriques", "why": "Ils sont complémentaires."},
+        {"text": "Ce sont des synonymes", "why": "Faux."}
+      ],
+      "expected": "Métriques : séries temporelles numériques (alerter, tendances). Journaux : événements détaillés (comprendre un cas précis).",
+      "explanation": "On parle des trois piliers de l'observabilité : métriques (Prometheus), journaux (Loki, ELK) et traces distribuées (OpenTelemetry). Les métriques détectent qu'il y a un problème ; journaux et traces aident à comprendre pourquoi.",
+      "example": "Alerte : taux d'erreurs HTTP 5xx > 2 % (métrique) → recherche dans les journaux des exceptions de la dernière heure.",
+      "command": "curl -s localhost:9100/metrics | head   # node_exporter\njournalctl -u app --since '-1h'",
+      "pitfall": "Créer des alertes sur chaque ligne de log d'erreur plutôt que sur des indicateurs de service.",
+      "followup": "Que sont les « golden signals » (latence, trafic, erreurs, saturation) ?",
+      "skills": ["Supervision", "Observabilité"], "sources": ["https://sre.google/sre-book/monitoring-distributed-systems/"]
+    },
+    {
+      "id": "ops-1-06", "subdomain": "Sauvegardes", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie la règle de sauvegarde 3-2-1 ?",
+      "choices": [
+        {"text": "3 copies des données, sur 2 supports différents, dont 1 hors site", "correct": true, "why": "Définition de la règle."},
+        {"text": "3 sauvegardes par jour, 2 par semaine, 1 par mois", "why": "Ce serait une politique de rétention."},
+        {"text": "3 serveurs, 2 disques, 1 administrateur", "why": "Faux."},
+        {"text": "Sauvegarder 3 fois avant de supprimer", "why": "Faux."}
+      ],
+      "expected": "3 copies, 2 supports, 1 hors site (on ajoute souvent : 1 copie immuable/hors ligne, 0 erreur de restauration).",
+      "explanation": "La règle protège contre les pannes matérielles, les sinistres (incendie) et les erreurs. Face aux rançongiciels, on la complète par une copie immuable ou hors ligne (3-2-1-1-0) et des tests de restauration.",
+      "example": "Données sur le serveur + sauvegarde sur NAS local + sauvegarde chiffrée dans un stockage objet distant avec verrouillage.",
+      "command": "restic -r /mnt/nas/repo backup /srv\nrestic -r s3:… backup /srv",
+      "pitfall": "Considérer un RAID comme une sauvegarde : il réplique aussi les suppressions et le chiffrement.",
+      "followup": "Pourquoi le RAID n'est-il pas une sauvegarde ?",
+      "skills": ["Sauvegardes"], "sources": ["ANSSI - Guide d'hygiène informatique (mesure 37)"]
+    },
+    {
+      "id": "ops-2-01", "subdomain": "Docker", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Quelle commande lance un conteneur nginx en arrière-plan, nommé « web », qui publie le port 80 du conteneur sur le port 8080 de l'hôte ?",
+      "accept": ["^docker\\s+run\\s+(?=.*-d\\b|.*--detach)(?=.*--name[ =]web)(?=.*-p\\s*8080:80)(?!.*-p\\s*80:8080).*nginx"],
+      "partial": [{"pattern": "docker\\s+run.*-p\\s*80:8080", "hint": "Le format est -p HÔTE:CONTENEUR, donc -p 8080:80."},
+                  {"pattern": "^docker\\s+run.*nginx", "hint": "Il manque une option : -d (arrière-plan), --name web ou -p 8080:80."}],
+      "expected": "docker run -d --name web -p 8080:80 nginx",
+      "explanation": "-d détache le conteneur, --name lui donne un nom stable, -p hôte:conteneur publie un port. Par défaut, -p 8080:80 écoute sur toutes les interfaces de l'hôte : -p 127.0.0.1:8080:80 limite l'accès à la machine locale.",
+      "example": "curl -I http://localhost:8080 → Server: nginx/1.27",
+      "command": "docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27\ndocker logs -f web\ndocker port web",
+      "pitfall": "Les ports publiés par Docker contournent les règles UFW (Docker insère ses propres règles iptables).",
+      "followup": "Pourquoi un port publié par Docker peut-il être accessible malgré UFW ?",
+      "skills": ["Docker"], "sources": ["https://docs.docker.com/reference/cli/docker/container/run/"]
+    },
+    {
+      "id": "ops-2-02", "subdomain": "Docker", "level": 2, "type": "config_reading", "format": "multiple",
+      "prompt": "Quelles améliorations apporter à ce Dockerfile ?",
+      "context": "FROM python:latest\nCOPY . /app\nRUN pip install -r /app/requirements.txt\nCMD python /app/main.py",
+      "choices": [
+        {"text": "Utiliser une version précise et légère (ex. python:3.12-slim) plutôt que latest", "correct": true, "why": "Builds reproductibles et image plus petite."},
+        {"text": "Copier requirements.txt et installer les dépendances AVANT de copier le reste du code", "correct": true, "why": "Profite du cache des couches : pas de réinstallation à chaque modification du code."},
+        {"text": "Exécuter l'application avec un utilisateur non root (USER)", "correct": true, "why": "Réduit l'impact d'une compromission."},
+        {"text": "Ajouter un .dockerignore (exclure .git, .env, venv)", "correct": true, "why": "Évite d'embarquer des secrets et des fichiers inutiles."},
+        {"text": "Remplacer CMD par plusieurs commandes RUN", "why": "RUN s'exécute à la construction, pas au démarrage."}
+      ],
+      "expected": "Version figée et slim, ordre des couches pour le cache, utilisateur non root, .dockerignore.",
+      "explanation": "Un Dockerfile de qualité est reproductible (versions figées), rapide à reconstruire (ordre des couches), petit (image slim, pas de cache pip) et sûr (non root, pas de secrets).",
+      "example": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd -r app\nUSER app\nCMD [\"python\", \"main.py\"]",
+      "command": "docker build -t monapp:1.0 .\ndocker image ls monapp\ntrivy image monapp:1.0",
+      "pitfall": "COPY . avant l'installation des dépendances : chaque modification de code relance un pip install complet.",
+      "followup": "Qu'apporte un build multi-étapes (multi-stage) ?",
+      "skills": ["Docker", "Dockerfile"], "sources": ["https://docs.docker.com/build/building/best-practices/"]
+    },
+    {
+      "id": "ops-2-03", "subdomain": "Docker Compose", "level": 2, "type": "config_reading", "format": "single",
+      "prompt": "Dans ce fichier Compose, comment le service « app » doit-il joindre la base de données ?",
+      "context": "services:\n  app:\n    image: monapp:1.0\n    environment:\n      DATABASE_HOST: ???\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_pw",
+      "choices": [
+        {"text": "DATABASE_HOST: db (le nom du service est résolu par le DNS interne de Docker)", "correct": true, "why": "Compose crée un réseau où chaque service est joignable par son nom."},
+        {"text": "DATABASE_HOST: localhost", "why": "localhost désigne le conteneur app lui-même."},
+        {"text": "L'IP de l'hôte, publiée sur le port 5432", "why": "Inutile d'exposer la base sur l'hôte."},
+        {"text": "DATABASE_HOST: postgres:16", "why": "C'est le nom de l'image, pas du service."}
+      ],
+      "expected": "db",
+      "explanation": "Docker Compose crée un réseau par projet avec une résolution DNS des noms de services. La base n'a pas besoin de publier de port vers l'hôte : seul app y accède. Le mot de passe passe par un secret plutôt qu'en clair dans le fichier.",
+      "example": "DATABASE_URL=postgresql://app@db:5432/appdb",
+      "command": "docker compose up -d\ndocker compose exec app getent hosts db\ndocker compose logs -f db",
+      "pitfall": "Utiliser localhost entre conteneurs.",
+      "followup": "À quoi sert depends_on et pourquoi ne garantit-il pas que la base soit prête (healthcheck) ?",
+      "skills": ["Docker Compose", "Réseau de conteneurs"], "sources": ["https://docs.docker.com/compose/how-tos/networking/"]
+    },
+    {
+      "id": "ops-2-04", "subdomain": "SSH", "level": 2, "type": "config_reading", "format": "single",
+      "prompt": "Avec ce fichier ~/.ssh/config, que fait la commande « ssh prod » ?",
+      "context": "Host bastion\n    HostName 203.0.113.10\n    User alice\n\nHost prod\n    HostName 10.0.2.15\n    User deploy\n    ProxyJump bastion\n    IdentityFile ~/.ssh/id_ed25519_prod",
+      "choices": [
+        {"text": "Elle se connecte au bastion en tant qu'alice, puis rebondit vers 10.0.2.15 en tant que deploy avec la clé dédiée", "correct": true, "why": "ProxyJump crée un saut via le bastion."},
+        {"text": "Elle se connecte directement à 10.0.2.15", "why": "L'adresse privée n'est pas joignable directement : c'est le rôle du ProxyJump."},
+        {"text": "Elle copie la clé privée sur le bastion", "why": "ProxyJump ne copie pas la clé : la connexion vers prod est chiffrée de bout en bout depuis ton poste."},
+        {"text": "Erreur : un seul Host est autorisé", "why": "Le fichier peut contenir plusieurs blocs."}
+      ],
+      "expected": "Connexion à prod via le bastion (ProxyJump), utilisateur deploy, clé id_ed25519_prod.",
+      "explanation": "ProxyJump (-J) est plus sûr que l'agent forwarding (-A) : la clé privée reste sur ton poste et le bastion ne voit qu'un tunnel chiffré. Le fichier ~/.ssh/config simplifie et documente les accès.",
+      "example": "ssh -J alice@203.0.113.10 deploy@10.0.2.15 (équivalent en ligne de commande)",
+      "command": "ssh -G prod | grep -E 'hostname|user|proxyjump'\nssh prod",
+      "pitfall": "Utiliser ForwardAgent yes vers un bastion partagé : un administrateur du bastion peut utiliser ton agent.",
+      "followup": "Pourquoi ProxyJump est-il préférable à ForwardAgent ?",
+      "skills": ["SSH", "Bastion"], "sources": ["man 5 ssh_config"]
+    },
+    {
+      "id": "ops-2-05", "subdomain": "Kubernetes", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Dans Kubernetes, quel objet garantit qu'un nombre donné de réplicas d'une application tourne et permet les mises à jour progressives ?",
+      "choices": [
+        {"text": "Deployment", "correct": true, "why": "Il gère des ReplicaSets et les rolling updates."},
+        {"text": "Service", "why": "Il expose des pods de façon stable (IP/DNS), sans gérer leur nombre."},
+        {"text": "ConfigMap", "why": "Il stocke de la configuration."},
+        {"text": "Namespace", "why": "Il isole logiquement des ressources."}
+      ],
+      "expected": "Deployment.",
+      "explanation": "Le Deployment décrit l'état souhaité (image, réplicas, stratégie de mise à jour). Le contrôleur ajuste en permanence l'état réel. Le Service fournit une adresse stable vers les pods sélectionnés par labels ; l'Ingress expose HTTP vers l'extérieur.",
+      "example": "kubectl scale deployment web --replicas=5",
+      "command": "kubectl get deploy,rs,pods\nkubectl rollout status deployment/web\nkubectl rollout undo deployment/web",
+      "pitfall": "Créer des Pods nus : s'ils meurent, personne ne les recrée.",
+      "followup": "À quoi servent les readinessProbe et livenessProbe ?",
+      "skills": ["Kubernetes"], "sources": ["https://kubernetes.io/fr/docs/concepts/workloads/controllers/deployment/"]
+    },
+    {
+      "id": "ops-2-06", "subdomain": "Infrastructure as Code", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Quel est l'intérêt principal de l'Infrastructure as Code (Terraform, Ansible) ?",
+      "choices": [
+        {"text": "Décrire l'infrastructure dans des fichiers versionnés, pour la créer de façon reproductible, revue et automatisée", "correct": true, "why": "Reproductibilité, traçabilité, revue."},
+        {"text": "Ne plus avoir besoin d'administrateurs", "why": "Il faut toujours des compétences pour l'écrire et l'exploiter."},
+        {"text": "Rendre les serveurs plus rapides", "why": "Ce n'est pas l'objectif."},
+        {"text": "Remplacer les sauvegardes", "why": "Le code recrée l'infrastructure, pas les données."}
+      ],
+      "expected": "Infrastructure reproductible, versionnée, revue et automatisée.",
+      "explanation": "On distingue le provisionnement (Terraform/OpenTofu : créer VM, réseaux, DNS) et la gestion de configuration (Ansible : configurer les systèmes). L'idempotence est clé : appliquer deux fois le même code donne le même résultat.",
+      "example": "Un environnement de test identique à la production est recréé en 10 minutes avec terraform apply.",
+      "command": "terraform plan\nansible-playbook site.yml --check --diff",
+      "pitfall": "Modifier manuellement des ressources gérées par le code : l'état réel dérive de l'état décrit.",
+      "followup": "Qu'est-ce que l'idempotence et pourquoi est-elle essentielle ?",
+      "skills": ["IaC"], "sources": ["https://developer.hashicorp.com/terraform/intro", "https://docs.ansible.com/"]
+    },
+    {
+      "id": "ops-3-01", "subdomain": "Nginx et Apache", "level": 3, "type": "practical", "format": "rubric",
+      "prompt": "Écris (ou décris précisément) la configuration Nginx d'un reverse proxy HTTPS pour app.exemple.fr vers une application qui écoute sur 127.0.0.1:8000, avec redirection HTTP → HTTPS.",
+      "rubric": [
+        {"label": "Bloc server port 80 avec redirection 301 vers https", "weight": 2, "any": ["listen 80", "return 301 https", "redirection"]},
+        {"label": "Bloc server 443 ssl avec certificat et clé", "weight": 2, "any": ["listen 443", "ssl_certificate", "certbot", "let's encrypt", "letsencrypt"]},
+        {"label": "proxy_pass http://127.0.0.1:8000", "weight": 3, "any": ["proxy_pass\\s+http://127\\.0\\.0\\.1:8000", "proxy_pass"]},
+        {"label": "En-têtes transmis (Host, X-Forwarded-For, X-Forwarded-Proto)", "weight": 2, "any": ["proxy_set_header", "x-forwarded", "host \\$host"]},
+        {"label": "Tester puis recharger (nginx -t, reload)", "weight": 1, "any": ["nginx -t", "reload"]}
+      ],
+      "min_words": 20,
+      "expected": "server { listen 80; server_name app.exemple.fr; return 301 https://$host$request_uri; }\nserver { listen 443 ssl; http2 on; server_name app.exemple.fr; ssl_certificate /etc/letsencrypt/live/app.exemple.fr/fullchain.pem; ssl_certificate_key /etc/letsencrypt/live/app.exemple.fr/privkey.pem; location / { proxy_pass http://127.0.0.1:8000; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; } } puis nginx -t et systemctl reload nginx.",
+      "explanation": "L'application n'écoute que sur 127.0.0.1 (non exposée) ; Nginx termine TLS et transmet les en-têtes permettant à l'application de connaître l'hôte, l'IP du client et le schéma. Certbot obtient et renouvelle automatiquement le certificat.",
+      "example": "sudo certbot --nginx -d app.exemple.fr",
+      "command": "sudo nginx -t && sudo systemctl reload nginx\ncurl -I http://app.exemple.fr\ncurl -I https://app.exemple.fr",
+      "pitfall": "Laisser l'application écouter sur 0.0.0.0:8000, ce qui permet de contourner le proxy.",
+      "followup": "Quels en-têtes de sécurité ajouterais-tu (HSTS, CSP, X-Content-Type-Options) ?",
+      "time": 240,
+      "skills": ["Nginx", "TLS", "Reverse proxy"], "sources": ["https://nginx.org/en/docs/http/configuring_https_servers.html", "https://ssl-config.mozilla.org/"]
+    },
+    {
+      "id": "ops-3-02", "subdomain": "GitHub Actions", "level": 3, "type": "config_reading", "format": "multiple",
+      "prompt": "Quels problèmes de sécurité présente ce workflow GitHub Actions ?",
+      "context": "on: pull_request_target\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm install && npm test\n        env:\n          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n      - uses: some-user/deploy-action@main",
+      "choices": [
+        {"text": "pull_request_target + checkout du code de la PR : du code d'un contributeur externe s'exécute avec accès aux secrets", "correct": true, "why": "Vecteur classique de vol de secrets."},
+        {"text": "Une action tierce référencée par une branche (@main) au lieu d'un SHA de commit", "correct": true, "why": "Son contenu peut changer à tout moment (attaque de la chaîne d'approvisionnement)."},
+        {"text": "Le secret NPM_TOKEN est exposé à des scripts npm install non maîtrisés", "correct": true, "why": "Les scripts postinstall peuvent l'exfiltrer."},
+        {"text": "ubuntu-latest est interdit", "why": "Il est autorisé (même s'il vaut mieux parfois figer la version)."}
+      ],
+      "expected": "pull_request_target avec checkout du code de la PR, action tierce non épinglée, secret exposé à du code non fiable.",
+      "explanation": "Les pipelines CI sont une cible de choix : ils détiennent des secrets de déploiement. Bonnes pratiques : pull_request (sans secrets) pour tester le code externe, actions épinglées par SHA, permissions minimales (permissions: contents: read), secrets uniquement dans les jobs qui en ont besoin, OIDC plutôt que des secrets longue durée.",
+      "example": "- uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2",
+      "command": "# Analyse statique des workflows : zizmor .github/workflows/",
+      "pitfall": "Accorder permissions: write-all par défaut.",
+      "followup": "Qu'apporte l'authentification OIDC de GitHub Actions vers un fournisseur cloud ?",
+      "skills": ["CI/CD", "Sécurité de la chaîne d'approvisionnement"], "sources": ["https://docs.github.com/fr/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions"]
+    },
+    {
+      "id": "ops-3-03", "subdomain": "Kubernetes", "level": 3, "type": "diagnostic", "format": "rubric",
+      "prompt": "Un pod est dans l'état CrashLoopBackOff. Quelles commandes utilises-tu et que cherches-tu ?",
+      "rubric": [
+        {"label": "kubectl describe pod (événements, raison, code de sortie, OOMKilled)", "weight": 3, "any": ["describe pod", "kubectl describe", "events", "evenements", "oomkilled", "exit code", "code de sortie"]},
+        {"label": "kubectl logs, y compris --previous", "weight": 3, "any": ["kubectl logs", "--previous", "-p"]},
+        {"label": "Probes mal configurées (liveness trop agressive)", "weight": 1, "any": ["liveness", "probe", "sonde"]},
+        {"label": "Configuration : variables, secrets, ConfigMap, image/commande", "weight": 2, "any": ["configmap", "secret", "variable", "commande", "image", "args"]},
+        {"label": "Ressources : limites mémoire/CPU", "weight": 1, "any": ["limits", "limite", "memoire", "resources"]}
+      ],
+      "min_words": 25,
+      "expected": "kubectl describe pod <pod> : événements, Last State (Reason: Error / OOMKilled, Exit Code) ; kubectl logs <pod> --previous pour voir les journaux du conteneur précédent qui a planté ; vérifier configuration (variables, Secret/ConfigMap manquant, mauvaise commande), dépendances indisponibles, limites mémoire (OOMKilled → augmenter ou corriger), liveness probe trop agressive qui tue un conteneur lent à démarrer.",
+      "explanation": "CrashLoopBackOff signifie que le conteneur démarre puis s'arrête de façon répétée ; Kubernetes espace de plus en plus les redémarrages. La cause se trouve dans le code de sortie, les événements et les journaux du conteneur précédent.",
+      "example": "Last State: Terminated, Reason: OOMKilled, Exit Code: 137 → limite mémoire trop basse ou fuite.",
+      "command": "kubectl describe pod web-7d9c-abcde\nkubectl logs web-7d9c-abcde --previous\nkubectl get events --sort-by=.lastTimestamp",
+      "pitfall": "Lire seulement kubectl logs sans --previous : le conteneur courant vient de redémarrer et n'a encore rien écrit.",
+      "followup": "Que signifie le code de sortie 137 ?",
+      "time": 240,
+      "skills": ["Kubernetes", "Diagnostic"], "sources": ["https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/"]
+    },
+    {
+      "id": "ops-3-04", "subdomain": "Prometheus et Grafana", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Que mesure cette requête PromQL ?",
+      "context": "sum(rate(http_requests_total{status=~\"5..\"}[5m]))\n  /\nsum(rate(http_requests_total[5m]))",
+      "choices": [
+        {"text": "La proportion de réponses HTTP en erreur serveur (5xx) sur les 5 dernières minutes", "correct": true, "why": "Taux d'erreurs 5xx divisé par le taux total."},
+        {"text": "Le nombre total de requêtes depuis le démarrage", "why": "rate calcule un débit par seconde sur une fenêtre."},
+        {"text": "La latence moyenne des requêtes", "why": "Il faudrait des métriques de durée (histogrammes)."},
+        {"text": "Le nombre de serveurs en panne", "why": "Faux."}
+      ],
+      "expected": "Le taux d'erreurs 5xx (ratio) sur 5 minutes.",
+      "explanation": "rate() calcule le débit par seconde d'un compteur sur une fenêtre ; on divise les erreurs par le total pour obtenir un ratio, base typique d'un SLO (ex. 99,9 % de réussite). On alerte sur ce ratio plutôt que sur des valeurs absolues.",
+      "example": "Alerte : expr: (…) > 0.02 for: 10m",
+      "command": "curl -s 'http://prometheus:9090/api/v1/query' --data-urlencode 'query=sum(rate(http_requests_total[5m]))'",
+      "pitfall": "Utiliser rate() sur une jauge (gauge) au lieu d'un compteur.",
+      "followup": "Comment calculer le 95e percentile de latence avec histogram_quantile ?",
+      "skills": ["Prometheus", "PromQL", "Supervision"], "sources": ["https://prometheus.io/docs/prometheus/latest/querying/basics/"]
+    },
+    {
+      "id": "ops-3-05", "subdomain": "Virtualisation", "level": 3, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre un snapshot de VM et une sauvegarde ?",
+      "choices": [
+        {"text": "Le snapshot dépend des disques de la VM et sert de point de retour à court terme ; la sauvegarde est une copie indépendante, stockée ailleurs", "correct": true, "why": "Si le stockage est perdu, le snapshot l'est aussi."},
+        {"text": "Ce sont des synonymes", "why": "Faux."},
+        {"text": "Le snapshot est toujours plus fiable", "why": "Il dépend du disque d'origine."},
+        {"text": "Les snapshots peuvent être conservés indéfiniment sans impact", "why": "Ils grossissent et dégradent les performances."}
+      ],
+      "expected": "Snapshot = point de restauration dépendant du stockage d'origine, court terme ; sauvegarde = copie indépendante et externalisée.",
+      "explanation": "Un snapshot enregistre les différences par rapport à l'état figé : rapide pour revenir en arrière avant une mise à jour, mais il grossit, ralentit les I/O et disparaît avec le datastore. VMware recommande de ne pas conserver de snapshots plus de 72 h.",
+      "example": "Prendre un snapshot avant une mise à jour majeure, le supprimer une fois la mise à jour validée.",
+      "command": "virsh snapshot-create-as vm1 avant-maj\nvirsh snapshot-list vm1",
+      "pitfall": "Oublier des snapshots pendant des mois et saturer le datastore.",
+      "followup": "Pourquoi un snapshot sans quiescence peut-il être incohérent pour une base de données ?",
+      "skills": ["Virtualisation", "VMware"], "sources": ["Broadcom KB 1025279 (VMware snapshots best practices)"]
+    },
+    {
+      "id": "ops-3-06", "subdomain": "Automatisation", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Que fait cette tâche Ansible et que se passe-t-il si on l'exécute deux fois ?",
+      "context": "- name: Interdire la connexion root en SSH\n  ansible.builtin.lineinfile:\n    path: /etc/ssh/sshd_config\n    regexp: '^#?PermitRootLogin'\n    line: 'PermitRootLogin no'\n    validate: '/usr/sbin/sshd -t -f %s'\n  notify: reload ssh",
+      "choices": [
+        {"text": "Elle remplace/ajoute la ligne PermitRootLogin no après validation de la configuration ; la seconde exécution ne change rien (idempotence) et ne recharge pas SSH", "correct": true, "why": "lineinfile est idempotent ; le handler ne s'exécute que si un changement a eu lieu."},
+        {"text": "Elle ajoute une nouvelle ligne à chaque exécution", "why": "regexp permet de remplacer la ligne existante."},
+        {"text": "Elle redémarre SSH à chaque exécution", "why": "notify ne déclenche le handler qu'en cas de changement."},
+        {"text": "Elle échoue si la ligne existe déjà", "why": "Faux."}
+      ],
+      "expected": "Configuration idempotente, validée par sshd -t, avec rechargement seulement si modification.",
+      "explanation": "L'option validate teste le fichier modifié avant de le mettre en place : une erreur de syntaxe ne casse pas SSH. Les handlers sont exécutés une fois à la fin, uniquement s'ils ont été notifiés.",
+      "example": "Deuxième exécution : ok=1 changed=0.",
+      "command": "ansible-playbook durcissement.yml --check --diff\nansible-playbook durcissement.yml",
+      "pitfall": "Utiliser le module shell avec echo >> : non idempotent, la ligne est dupliquée.",
+      "followup": "Pourquoi le mode --check --diff est-il utile avant une exécution en production ?",
+      "skills": ["Ansible", "Idempotence"], "sources": ["https://docs.ansible.com/ansible/latest/collections/ansible/builtin/lineinfile_module.html"]
+    },
+    {
+      "id": "ops-4-01", "subdomain": "Docker", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Tu dois faire tourner un conteneur exposé sur Internet. Quelles mesures de sécurité appliques-tu au conteneur et à son hôte ?",
+      "rubric": [
+        {"label": "Utilisateur non root dans le conteneur", "weight": 2, "any": ["non root", "non-root", "user ", "--user", "rootless"]},
+        {"label": "Pas de --privileged, capabilities réduites (cap-drop ALL)", "weight": 2, "any": ["privileged", "cap-drop", "capabilit"]},
+        {"label": "Système de fichiers en lecture seule, no-new-privileges", "weight": 1, "any": ["read-only", "lecture seule", "no-new-privileges"]},
+        {"label": "Ne pas monter le socket Docker", "weight": 2, "any": ["docker\\.sock", "socket docker"]},
+        {"label": "Image minimale, versions figées, scan de vulnérabilités, mises à jour", "weight": 2, "any": ["image minimale", "slim", "distroless", "scan", "trivy", "mise a jour", "version"]},
+        {"label": "Limites de ressources et réseau restreint", "weight": 1, "any": ["limite", "--memory", "--cpus", "reseau", "network"]},
+        {"label": "Secrets hors de l'image", "weight": 1, "any": ["secret"]}
+      ],
+      "min_words": 35,
+      "expected": "Image minimale à version figée, scannée (Trivy) et reconstruite régulièrement ; utilisateur non root ; jamais --privileged ni montage de /var/run/docker.sock ; --cap-drop ALL (+ ajouts minimaux) ; --read-only avec tmpfs ; --security-opt no-new-privileges ; limites --memory/--cpus/--pids-limit ; réseau dédié, seul le reverse proxy exposé ; secrets injectés à l'exécution ; hôte à jour, AppArmor actif, journalisation.",
+      "explanation": "Un conteneur compromis ne doit pas permettre de compromettre l'hôte. Le socket Docker et le mode privilégié donnent un accès équivalent à root sur l'hôte ; les capabilities et le système de fichiers en lecture seule réduisent ce qu'un attaquant peut faire.",
+      "example": "docker run -d --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --user 10001 --memory 512m --pids-limit 200 monapp:1.4.2",
+      "command": "trivy image monapp:1.4.2\ndocker inspect --format '{{.HostConfig.Privileged}} {{.HostConfig.CapDrop}}' web",
+      "pitfall": "Monter /var/run/docker.sock dans un conteneur « pour la supervision ».",
+      "followup": "Qu'apporte le mode rootless de Docker ou Podman ?",
+      "time": 300,
+      "skills": ["Sécurité des conteneurs", "Docker"], "sources": ["CIS Docker Benchmark", "https://docs.docker.com/engine/security/"]
+    },
+    {
+      "id": "ops-4-02", "subdomain": "CI/CD", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Conçois un pipeline CI/CD pour une application web conteneurisée, du commit à la production.",
+      "rubric": [
+        {"label": "Étapes de qualité : lint et tests automatisés", "weight": 2, "any": ["lint", "tests? unitaires", "tests? automatis", "pytest", "test"]},
+        {"label": "Contrôles de sécurité : SAST/dépendances/secrets/scan d'image", "weight": 2, "any": ["sast", "dependances", "secret", "scan", "trivy", "audit"]},
+        {"label": "Build d'image versionnée et immuable, stockée dans un registre", "weight": 2, "any": ["registre", "registry", "tag", "version", "immuable", "sha"]},
+        {"label": "Déploiement progressif : staging puis production (canary/blue-green)", "weight": 2, "any": ["staging", "preprod", "canary", "canari", "blue.?green", "progressi"]},
+        {"label": "Validation/approbation et retour arrière automatisé", "weight": 2, "any": ["approbation", "validation manuelle", "rollback", "retour arriere"]},
+        {"label": "Smoke tests et supervision après déploiement", "weight": 1, "any": ["smoke", "supervision", "monitoring", "verification apres", "healthcheck"]}
+      ],
+      "min_words": 40,
+      "expected": "Sur chaque PR : lint, tests unitaires et d'intégration, SAST, analyse des dépendances, détection de secrets. Sur la branche principale : build d'une image taguée par le SHA, scan d'image, publication dans un registre, signature éventuelle. Déploiement automatique en staging, tests de bout en bout et smoke tests, puis production après approbation, en canary/blue-green, avec surveillance des indicateurs et retour arrière automatique si les erreurs augmentent.",
+      "explanation": "Le pipeline est la seule voie vers la production : il garantit que chaque version a passé les mêmes contrôles et peut être reproduite ou annulée. La même image (immuable) est promue d'environnement en environnement.",
+      "example": "Image monapp:3f2c1ab déployée sur 10 % du trafic, taux d'erreur comparé à la version précédente pendant 15 min, puis 100 %.",
+      "command": "docker build -t registry/monapp:$GIT_SHA .\ntrivy image --exit-code 1 --severity CRITICAL registry/monapp:$GIT_SHA\nkubectl set image deploy/web web=registry/monapp:$GIT_SHA",
+      "pitfall": "Reconstruire l'image différemment pour chaque environnement : ce qui a été testé n'est pas ce qui est déployé.",
+      "followup": "Quelle différence entre blue-green et canary ?",
+      "time": 300,
+      "skills": ["CI/CD", "Déploiement"], "sources": ["https://cloud.google.com/architecture/devops/devops-tech-continuous-delivery"]
+    },
+    {
+      "id": "ops-4-03", "subdomain": "Supervision", "level": 4, "type": "reasoning", "format": "rubric",
+      "prompt": "L'équipe reçoit 300 alertes par semaine et commence à les ignorer. Comment refondes-tu la stratégie d'alerting ?",
+      "rubric": [
+        {"label": "Alerter sur les symptômes utilisateur (SLO, golden signals) plutôt que les causes", "weight": 3, "any": ["symptome", "slo", "utilisateur", "golden signals", "experience"]},
+        {"label": "Toute alerte doit être actionnable (sinon supprimée ou transformée en tableau de bord)", "weight": 3, "any": ["actionnable", "action", "supprim", "tableau de bord", "dashboard"]},
+        {"label": "Niveaux de sévérité / routage (astreinte vs ticket)", "weight": 1, "any": ["severite", "astreinte", "ticket", "routage", "priorit"]},
+        {"label": "Seuils avec durée, regroupement, déduplication", "weight": 1, "any": ["duree", "for:", "regroup", "dedup", "inhibition"]},
+        {"label": "Runbooks associés et revue régulière", "weight": 2, "any": ["runbook", "procedure", "revue", "retrospective"]}
+      ],
+      "min_words": 35,
+      "expected": "Inventorier les alertes et leur utilité ; supprimer celles qui ne déclenchent jamais d'action ; alerter en priorité sur les symptômes vus par les utilisateurs (taux d'erreurs, latence, disponibilité, budget d'erreur des SLO) ; garder les causes (CPU, disque) en tableaux de bord ou en tickets ; ajouter une durée minimale (for: 10m), regrouper et dédupliquer (Alertmanager) ; définir des sévérités (réveiller l'astreinte seulement pour l'urgent) ; associer un runbook à chaque alerte ; revoir les alertes après chaque incident.",
+      "explanation": "Une alerte qui ne demande pas d'action humaine immédiate est du bruit : elle entraîne la fatigue et masque les vrais incidents. L'approche SRE se fonde sur des objectifs de service mesurables.",
+      "example": "Remplacer « CPU > 80 % » (souvent sans impact) par « latence p95 > 800 ms pendant 10 min » et « budget d'erreur consommé 2× plus vite que prévu ».",
+      "command": "# Alertmanager : group_by, group_wait, inhibit_rules, routes par severity",
+      "pitfall": "Alerter sur chaque métrique système « au cas où ».",
+      "followup": "Qu'est-ce qu'un budget d'erreur et comment guide-t-il les décisions de déploiement ?",
+      "time": 300,
+      "skills": ["Supervision", "SRE"], "sources": ["https://sre.google/workbook/alerting-on-slos/"]
+    },
+    {
+      "id": "ops-4-04", "subdomain": "Wazuh", "level": 4, "type": "practical", "format": "rubric",
+      "prompt": "Tu déploies Wazuh pour surveiller 30 serveurs Linux. Quels modules actives-tu et comment valides-tu que la détection fonctionne ?",
+      "rubric": [
+        {"label": "Collecte et analyse des journaux (auth, syslog, applicatifs)", "weight": 2, "any": ["journaux", "logs", "logcollector", "auth\\.log", "syslog"]},
+        {"label": "Contrôle d'intégrité des fichiers (FIM / syscheck)", "weight": 2, "any": ["integrite", "fim", "syscheck"]},
+        {"label": "Évaluation de configuration (SCA) et inventaire des vulnérabilités", "weight": 2, "any": ["sca", "configuration", "vulnerabilit", "benchmark", "cis"]},
+        {"label": "Réponse active avec prudence", "weight": 1, "any": ["reponse active", "active response", "blocage"]},
+        {"label": "Tester par des événements contrôlés (échecs SSH, modification de fichier surveillé)", "weight": 3, "any": ["test", "simuler", "declencher", "verifier que l'alerte", "evenement controle"]}
+      ],
+      "min_words": 30,
+      "expected": "Agents sur chaque serveur ; collecte des journaux (auth.log/journald, applicatifs) ; FIM sur /etc, /usr/bin, répertoires web ; SCA (CIS) pour la conformité ; détection des vulnérabilités des paquets ; réponse active limitée et testée (ex. blocage après force brute) ; puis validation par des événements contrôlés : échecs SSH répétés, modification de /etc/passwd sur un serveur de test, création d'un utilisateur, et vérification que les alertes apparaissent avec le bon niveau.",
+      "explanation": "Un outil de détection non testé donne une fausse impression de sécurité. Déclencher volontairement des événements connus valide toute la chaîne : collecte, décodage, règle, alerte, notification.",
+      "example": "for i in $(seq 8); do ssh nobody@srv-test; done → alerte 5712 « SSHD brute force trying to get access to the system ».",
+      "command": "sudo /var/ossec/bin/agent_control -l\nsudo tail -f /var/ossec/logs/alerts/alerts.json\nsudo /var/ossec/bin/wazuh-logtest",
+      "pitfall": "Activer la réponse active en blocage sans liste blanche : blocage des administrateurs ou de la supervision.",
+      "followup": "Comment écrire une règle Wazuh personnalisée pour une application maison ?",
+      "time": 300,
+      "skills": ["Wazuh", "SIEM", "Détection"], "sources": ["https://documentation.wazuh.com/current/index.html"]
+    },
+    {
+      "id": "ops-5-01", "subdomain": "Kubernetes", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Propose une stratégie de sécurisation d'un cluster Kubernetes de production hébergeant plusieurs équipes.",
+      "rubric": [
+        {"label": "RBAC au moindre privilège, namespaces par équipe", "weight": 2, "any": ["rbac", "namespace", "moindre privilege"]},
+        {"label": "Pod Security Standards (restricted) / admission (Kyverno, OPA)", "weight": 2, "any": ["pod security", "restricted", "kyverno", "gatekeeper", "opa", "admission"]},
+        {"label": "NetworkPolicies : refus par défaut entre namespaces", "weight": 2, "any": ["networkpolic", "network polic", "refus par defaut", "default deny"]},
+        {"label": "Gestion des secrets (chiffrement etcd, coffre externe)", "weight": 1, "any": ["secret", "etcd", "vault", "external secrets", "sops"]},
+        {"label": "Chaîne d'approvisionnement : images signées/scannées, registres autorisés", "weight": 2, "any": ["signature", "cosign", "scan", "registre autorise", "provenance", "sbom"]},
+        {"label": "Mises à jour, audit logs, détection runtime (Falco)", "weight": 1, "any": ["audit", "falco", "mise a jour", "upgrade", "detection"]}
+      ],
+      "min_words": 50,
+      "expected": "Isolation par namespace et RBAC minimal (pas de cluster-admin pour les équipes) ; Pod Security Standards « restricted » et politiques d'admission (Kyverno/Gatekeeper : non root, pas de privileged, limites de ressources, registres autorisés) ; NetworkPolicies default-deny puis autorisations explicites ; secrets chiffrés au repos et/ou coffre externe ; images scannées, signées (cosign) et vérifiées à l'admission ; API server non exposé publiquement, journaux d'audit, Falco pour la détection à l'exécution ; mises à jour régulières du cluster et des nœuds.",
+      "explanation": "Kubernetes est permissif par défaut : tout pod peut joindre tout pod, et un compte de service mal configuré peut donner le contrôle du cluster. La sécurité multi-équipes repose sur l'isolation, des politiques imposées automatiquement et la surveillance.",
+      "example": "Une NetworkPolicy default-deny par namespace empêche un pod compromis de l'équipe A de scanner la base de données de l'équipe B.",
+      "command": "kubectl auth can-i --list --as system:serviceaccount:team-a:default\nkubectl label ns team-a pod-security.kubernetes.io/enforce=restricted\nkube-bench run",
+      "pitfall": "Monter automatiquement le jeton du compte de service dans chaque pod (automountServiceAccountToken: true par défaut).",
+      "followup": "Comment détecter qu'un pod tente d'accéder à l'API Kubernetes avec son jeton ?",
+      "time": 480,
+      "skills": ["Kubernetes", "Sécurité cloud native"], "sources": ["https://kubernetes.io/docs/concepts/security/pod-security-standards/", "CIS Kubernetes Benchmark"]
+    },
+    {
+      "id": "ops-5-02", "subdomain": "Infrastructure as Code", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Une équipe de 6 personnes gère l'infrastructure avec Terraform. Des modifications manuelles et des conflits d'état provoquent des incidents. Quelles pratiques mets-tu en place ?",
+      "rubric": [
+        {"label": "État distant partagé avec verrouillage (backend S3+lock, Terraform Cloud…)", "weight": 3, "any": ["etat distant", "remote state", "backend", "verrouill", "lock", "state"]},
+        {"label": "Changements uniquement via PR + plan revu + apply par la CI", "weight": 3, "any": ["pull request", "merge request", "revue", "plan", "ci", "pipeline"]},
+        {"label": "Interdire/restreindre les accès manuels en écriture à la console", "weight": 1, "any": ["manuel", "console", "acces en ecriture", "restreindre"]},
+        {"label": "Détection de dérive régulière (plan planifié)", "weight": 2, "any": ["derive", "drift", "plan planifie", "regulier"]},
+        {"label": "Modules réutilisables, environnements séparés, versions figées des providers", "weight": 1, "any": ["module", "environnement", "workspace", "version"]}
+      ],
+      "min_words": 40,
+      "expected": "État Terraform distant, chiffré, avec verrouillage ; workflow GitOps : toute modification passe par une PR, la CI exécute terraform plan et publie le résultat, revue obligatoire, apply exécuté par la CI après fusion ; droits d'écriture manuels restreints (lecture seule par défaut, accès d'urgence tracé) ; détection de dérive par un plan planifié qui alerte ; modules réutilisables, environnements séparés, versions des providers figées (.terraform.lock.hcl).",
+      "explanation": "Les incidents viennent de deux sources : plusieurs personnes appliquant en même temps (corruption ou écrasement de l'état) et la dérive entre le code et la réalité. Le verrouillage et un chemin unique de modification traitent les deux.",
+      "example": "Un plan nocturne détecte qu'une règle de pare-feu a été ouverte à la main sur 0.0.0.0/0 et ouvre automatiquement un ticket.",
+      "command": "terraform plan -detailed-exitcode   # code 2 = dérive détectée\nterraform fmt -check && terraform validate",
+      "pitfall": "Stocker terraform.tfstate dans Git : il contient souvent des secrets en clair et provoque des conflits.",
+      "followup": "Pourquoi le fichier d'état Terraform doit-il être traité comme une donnée sensible ?",
+      "time": 420,
+      "skills": ["Terraform", "GitOps"], "sources": ["https://developer.hashicorp.com/terraform/language/state/remote"]
+    },
+    {
+      "id": "ops-5-03", "subdomain": "Sauvegardes", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Définis un plan de reprise d'activité (PRA) pour une application métier critique (RPO 15 min, RTO 2 h) hébergée sur des VM Linux avec PostgreSQL.",
+      "rubric": [
+        {"label": "RPO 15 min : archivage continu des WAL / réplication", "weight": 3, "any": ["wal", "pitr", "replication", "archivage continu", "streaming", "pgbackrest", "barman"]},
+        {"label": "RTO 2 h : infrastructure de secours prête / IaC / réplique en standby", "weight": 2, "any": ["standby", "secours", "site de repli", "iac", "terraform", "ansible", "replique"]},
+        {"label": "Sauvegardes hors site et immuables", "weight": 2, "any": ["hors site", "immuable", "externalis", "offsite"]},
+        {"label": "Procédure documentée (runbook) et rôles", "weight": 1, "any": ["runbook", "procedure", "documente", "roles"]},
+        {"label": "Exercices de reprise réguliers mesurant le RTO réel", "weight": 3, "any": ["exercice", "test de reprise", "simulation", "mesurer le rto", "tester"]}
+      ],
+      "min_words": 50,
+      "expected": "RPO 15 min : sauvegarde de base + archivage continu des WAL (pgBackRest/Barman) vers un stockage hors site immuable, voire réplica en streaming. RTO 2 h : environnement de secours provisionnable par IaC (ou réplica standby prêt), images/configurations versionnées, DNS à TTL court pour basculer. Runbook détaillé (qui décide, étapes, vérifications), contacts. Exercices de reprise réguliers chronométrés pour vérifier que RTO et RPO sont réellement tenus, et amélioration après chaque exercice.",
+      "explanation": "Le RPO (perte de données maximale acceptable) dicte la fréquence de sauvegarde ; le RTO (durée d'interruption maximale) dicte la préparation de l'infrastructure de reprise. Seuls des exercices réels prouvent que les objectifs sont atteignables.",
+      "example": "Exercice trimestriel : restauration point-in-time sur l'infrastructure de secours en 1 h 20, conforme au RTO.",
+      "command": "pgbackrest --stanza=main backup --type=full\npgbackrest --stanza=main restore --type=time --target='2026-03-12 10:42:00'",
+      "pitfall": "Afficher un RTO de 2 h sans l'avoir jamais mesuré.",
+      "followup": "Quelle différence entre PRA et PCA (plan de continuité d'activité) ?",
+      "time": 420,
+      "skills": ["PRA", "PostgreSQL", "Résilience"], "sources": ["https://pgbackrest.org/user-guide.html"]
+    },
+    {
+      "id": "ops-6-01", "subdomain": "Gestion des serveurs", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es ingénieur DevOps. Le déploiement de la nouvelle version vient de passer en production et le taux d'erreurs grimpe à 15 %. Le directeur technique te demande ce que tu fais, maintenant.",
+      "rubric": [
+        {"label": "Rétablir d'abord : retour arrière vers la version précédente", "weight": 4, "any": ["rollback", "retour arriere", "version precedente", "revenir"]},
+        {"label": "Vérifier que le retour arrière règle le problème (métriques)", "weight": 2, "any": ["verifier", "metrique", "taux d'erreur", "redescend", "surveiller"]},
+        {"label": "Communiquer (statut, parties prenantes)", "weight": 2, "any": ["communi", "informer", "statut", "status page"]},
+        {"label": "Attention aux migrations de base non réversibles", "weight": 1, "any": ["migration", "base de donnees", "schema", "irreversible"]},
+        {"label": "Analyser la cause ensuite (journaux, diff, environnement)", "weight": 2, "any": ["cause", "analyse", "journaux", "logs", "diff"]},
+        {"label": "Post-mortem sans blâme et amélioration du pipeline (canary, tests)", "weight": 2, "any": ["post-mortem", "postmortem", "sans blame", "blameless", "canary", "canari", "amelior"]}
+      ],
+      "min_words": 60,
+      "expected": "Priorité : rétablir le service. Déclencher le retour arrière vers la version précédente (en vérifiant qu'aucune migration de base irréversible ne l'empêche), surveiller la baisse du taux d'erreurs, communiquer l'incident (équipes, statut). Ensuite seulement : analyser la cause (journaux, différences de configuration, dépendances), corriger, re-tester. Enfin : post-mortem sans blâme et actions d'amélioration (déploiement canary avec retour arrière automatique, tests manquants, migrations compatibles).",
+      "explanation": "En incident, on optimise d'abord le temps de restauration (MTTR), pas la compréhension. Chercher la cause en production pendant que 15 % des utilisateurs échouent prolonge l'impact. Le post-mortem transforme l'incident en amélioration.",
+      "example": "kubectl rollout undo deployment/api → taux d'erreurs revenu à 0,2 % en 3 minutes ; cause trouvée ensuite : variable d'environnement manquante en production.",
+      "command": "kubectl rollout undo deployment/api\nkubectl rollout status deployment/api\n# ou : redéployer l'image précédente (tag SHA)",
+      "pitfall": "Tenter un correctif à chaud en production (« fix forward ») sans maîtriser la cause.",
+      "followup": "Quand un « fix forward » est-il préférable à un retour arrière ?",
+      "time": 900,
+      "skills": ["Gestion d'incident", "Déploiement", "SRE"], "sources": ["https://sre.google/sre-book/postmortem-culture/"]
+    },
+    {
+      "id": "ops-6-02", "subdomain": "Docker", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Une PME fait tourner 12 applications sur un seul serveur avec « docker run » lancés à la main, sans documentation. Le serveur a 7 ans. Propose et justifie un plan de modernisation réaliste.",
+      "rubric": [
+        {"label": "Inventaire : conteneurs, volumes, ports, variables, dépendances", "weight": 2, "any": ["inventaire", "docker inspect", "volumes", "ports", "variables", "cartograph"]},
+        {"label": "Sauvegardes vérifiées des données avant toute action", "weight": 2, "any": ["sauvegarde", "backup"]},
+        {"label": "Décrire en code (Compose) et versionner dans Git", "weight": 3, "any": ["compose", "git", "versionn", "as code", "ansible"]},
+        {"label": "Nouveau serveur provisionné de manière reproductible, migration progressive", "weight": 2, "any": ["nouveau serveur", "reproductible", "progressi", "une par une", "migration"]},
+        {"label": "Supervision, mises à jour, reverse proxy/TLS", "weight": 1, "any": ["supervision", "monitoring", "mise a jour", "reverse proxy", "tls", "traefik", "nginx"]},
+        {"label": "Proportionnalité : pas de Kubernetes si inutile", "weight": 1, "any": ["proportion", "pas besoin de kubernetes", "kubernetes serait", "surdimensionn", "simple"]}
+      ],
+      "min_words": 60,
+      "expected": "1) Inventorier chaque conteneur (docker inspect : image, ports, volumes, variables, réseaux, politique de redémarrage) et documenter. 2) Sauvegarder les volumes et vérifier les restaurations. 3) Traduire chaque application en fichier Compose versionné dans Git, secrets hors du dépôt. 4) Provisionner un nouveau serveur par code (Ansible), avec reverse proxy et TLS, supervision et sauvegardes automatiques. 5) Migrer application par application, avec tests et retour arrière possible. 6) Mettre en place les mises à jour régulières. Rester proportionné : Compose + Ansible suffisent, Kubernetes serait surdimensionné pour une PME.",
+      "explanation": "Le risque principal est la perte de connaissance et de données : l'inventaire et les sauvegardes passent avant tout. Décrire l'existant en code le rend reproductible ; la migration progressive limite l'impact.",
+      "example": "docker inspect --format '{{json .Mounts}}' app3 révèle que la base d'une application n'est sur aucun volume : ses données disparaîtraient à la suppression du conteneur.",
+      "command": "docker ps -a --format '{{.Names}}\\t{{.Image}}\\t{{.Ports}}'\ndocker inspect app3 | jq '.[0].Mounts, .[0].Config.Env'",
+      "pitfall": "Proposer une migration vers Kubernetes managé pour 12 petites applications d'une PME.",
+      "followup": "Comment migrer une application qui stocke ses données dans la couche du conteneur (sans volume) ?",
+      "time": 900,
+      "skills": ["Modernisation", "Docker Compose", "Conseil"], "sources": ["https://docs.docker.com/compose/"]
+    },
+    {
+      "id": "ops-6-03", "subdomain": "Supervision", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — On te demande de mettre en place la supervision d'un parc de 60 serveurs et 20 applications, avec une petite équipe d'exploitation. Présente ton architecture et ta démarche.",
+      "rubric": [
+        {"label": "Définir ce qui compte : services critiques, SLO, indicateurs", "weight": 2, "any": ["slo", "critique", "indicateur", "objectif", "priorit"]},
+        {"label": "Métriques (Prometheus/exporters) et tableaux de bord (Grafana)", "weight": 2, "any": ["prometheus", "exporter", "grafana", "metriques"]},
+        {"label": "Journaux centralisés (Loki/ELK) et éventuellement traces", "weight": 2, "any": ["loki", "elk", "elastic", "journaux centralises", "opentelemetry", "traces"]},
+        {"label": "Alerting actionnable, astreinte, runbooks", "weight": 2, "any": ["alertmanager", "alerte", "astreinte", "runbook"]},
+        {"label": "Supervision de la supervision (haute dispo, alerte si muette)", "weight": 1, "any": ["supervision de la supervision", "deadman", "watchdog", "haute dispo"]},
+        {"label": "Déploiement automatisé des agents (Ansible) et évolution progressive", "weight": 1, "any": ["ansible", "automatis", "progressi"]}
+      ],
+      "min_words": 60,
+      "expected": "Identifier les services critiques et leurs SLO avec les métiers ; Prometheus + node_exporter (et exporters applicatifs/blackbox pour les tests de bout en bout), Grafana pour les tableaux de bord ; journaux centralisés (Loki ou ELK) ; Alertmanager avec alertes actionnables, sévérités et runbooks, astreinte légère ; agents déployés par Ansible ; supervision de la supervision (alerte « watchdog » si le système d'alerte se tait) ; démarrer par les services critiques puis étendre.",
+      "explanation": "Une petite équipe doit avant tout éviter le bruit : peu d'alertes, fiables, centrées sur l'impact. La supervision est elle-même un service qui peut tomber : il faut détecter son silence.",
+      "example": "Alerte Watchdog permanente envoyée à un service externe (dead man's switch) : si elle cesse d'arriver, la chaîne d'alerte est en panne.",
+      "command": "ansible-playbook node_exporter.yml\ncurl -s http://srv:9100/metrics | grep node_load1",
+      "pitfall": "Tout superviser sans définir ce qui est important, et noyer l'équipe sous les alertes.",
+      "followup": "Qu'est-ce qu'une sonde « blackbox » et pourquoi compléter les métriques internes ?",
+      "time": 900,
+      "skills": ["Supervision", "Architecture", "SRE"], "sources": ["https://prometheus.io/docs/introduction/overview/"]
+    }
+  ]
+}

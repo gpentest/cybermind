@@ -59,7 +59,7 @@ def network_question(rng: random.Random, i: int) -> dict:
     net = ipaddress.IPv4Network(f"{ip}/{prefix}", strict=False)
     octet, mask_value = _block(prefix)
     block = 256 - mask_value
-    q = _base(f"net-gen-netaddr-{i:02d}", 3, f"Quelle est l'adresse du réseau auquel appartient {ip}/{prefix} ?", "Subnetting")
+    q = _base(f"net-gen-netaddr-{i:02d}", 4 if prefix <= 22 else 3, f"Quelle est l'adresse du réseau auquel appartient {ip}/{prefix} ?", "Subnetting")
     q.update({
         "format": "text", "accept": [rf"^{str(net.network_address).replace('.', r'\.')}(/{prefix})?$"],
         "expected": f"{net.network_address}/{prefix}",
@@ -105,7 +105,7 @@ def prefix_for_hosts(i: int, hosts: int) -> dict:
         "pitfall": "Choisir 2^h ≥ hôtes sans retirer les deux adresses réservées.",
         "followup": "En VLSM, pourquoi attribue-t-on d'abord les plus grands sous-réseaux ?",
     })
-    q["level"] = 3
+    q["level"] = 4 if hosts >= 500 else 3
     return q
 
 
@@ -120,7 +120,7 @@ def same_subnet(rng: random.Random, i: int) -> dict:
     else:
         b = net.broadcast_address + rng.randrange(2, net.num_addresses)
     nb = ipaddress.IPv4Network(f"{b}/{prefix}", strict=False)
-    q = _base(f"net-gen-same-{i:02d}", 3, f"Les hôtes {a}/{prefix} et {b}/{prefix} peuvent-ils communiquer directement sans routeur ?", "Subnetting")
+    q = _base(f"net-gen-same-{i:02d}", 2, f"Les hôtes {a}/{prefix} et {b}/{prefix} peuvent-ils communiquer directement sans routeur ?", "Subnetting")
     yes, no = "Oui, ils sont dans le même sous-réseau", "Non, ils sont dans des sous-réseaux différents"
     q.update({
         "type": "reasoning", "format": "single",
@@ -140,14 +140,14 @@ def same_subnet(rng: random.Random, i: int) -> dict:
 def generate_all() -> list[dict]:
     rng = random.Random(SEED)
     questions: list[dict] = []
-    for i, p in enumerate((24, 25, 26, 27, 28, 29, 30, 23, 22, 21, 20)):
+    for i, p in enumerate((24, 26, 27, 28, 29, 30, 22, 20)):
         questions.append(hosts_question(i, p))
-    for i in range(12):
-        questions.append(network_question(rng, i))
-    for i in range(10):
-        questions.append(broadcast_question(rng, i))
-    for i, h in enumerate((10, 25, 50, 60, 100, 200, 500, 1000, 2000)):
-        questions.append(prefix_for_hosts(i, h))
     for i in range(8):
+        questions.append(network_question(rng, i))
+    for i in range(6):
+        questions.append(broadcast_question(rng, i))
+    for i, h in enumerate((25, 60, 200, 500, 1000, 2000)):
+        questions.append(prefix_for_hosts(i, h))
+    for i in range(6):
         questions.append(same_subnet(rng, i))
     return questions

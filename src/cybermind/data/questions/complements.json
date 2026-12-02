@@ -1,0 +1,85 @@
+{
+  "questions": [
+    {
+      "id": "ops-5-04", "domain": "devops", "subdomain": "Gestion des secrets", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Les mots de passe de base de données et clés d'API de 15 services sont stockés dans des fichiers .env copiés à la main sur les serveurs. Propose une gestion des secrets professionnelle et explique la migration.",
+      "rubric": [
+        {"label": "Coffre centralisé (Vault, gestionnaire cloud, SOPS chiffré)", "weight": 3, "any": ["vault", "coffre", "secrets manager", "sops", "key vault", "gestionnaire de secrets"]},
+        {"label": "Contrôle d'accès par service/identité et audit des accès", "weight": 2, "any": ["identite", "par service", "politique", "acl", "audit", "moindre privilege"]},
+        {"label": "Rotation des secrets (idéalement secrets dynamiques à durée courte)", "weight": 2, "any": ["rotation", "dynamique", "duree courte", "ttl", "expir"]},
+        {"label": "Injection à l'exécution, jamais dans le code, les images ou Git", "weight": 2, "any": ["execution", "injection", "pas dans le code", "pas dans git", "pas dans l'image", "variable d'environnement"]},
+        {"label": "Migration progressive avec rotation des anciens secrets exposés", "weight": 1, "any": ["migration", "progressi", "anciens secrets", "renouveler"]}
+      ],
+      "min_words": 40,
+      "expected": "Centraliser les secrets dans un coffre (HashiCorp Vault, gestionnaire de secrets du cloud, ou SOPS/age chiffré dans Git pour un petit périmètre) ; chaque service s'authentifie avec sa propre identité (AppRole, compte de service, OIDC) et n'accède qu'à ses secrets ; journaux d'audit des accès ; rotation régulière, voire secrets dynamiques à durée de vie courte pour les bases de données ; injection à l'exécution (agent, CSI, variables chargées au démarrage), jamais dans le code, les images ou Git. Migration service par service, en renouvelant au passage chaque ancien secret, puisqu'ils ont circulé en clair.",
+      "explanation": "Des secrets copiés à la main sont dupliqués, rarement changés et impossibles à auditer. Un coffre apporte un point de contrôle unique : qui accède à quoi, quand, et la capacité de révoquer rapidement.",
+      "example": "Vault database secrets engine : chaque instance de l'API reçoit un identifiant PostgreSQL valable 1 h, révoqué automatiquement.",
+      "command": "vault kv put secret/app/db password=…\nvault read database/creds/app-role\nsops --encrypt --age <cle_publique> secrets.yaml > secrets.enc.yaml",
+      "pitfall": "Migrer vers un coffre en gardant les mêmes secrets, déjà exposés dans les anciens fichiers et sauvegardes.",
+      "followup": "Comment un service s'authentifie-t-il auprès du coffre sans « secret zéro » stocké en clair ?",
+      "time": 420,
+      "skills": ["Gestion des secrets", "Sécurité DevOps"], "sources": ["https://developer.hashicorp.com/vault/docs", "OWASP Secrets Management Cheat Sheet"]
+    },
+    {
+      "id": "ops-6-04", "domain": "devops", "subdomain": "Gestion des serveurs", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Le serveur de fichiers et l'application de facturation sont hébergés sur un hyperviseur unique dont le stockage affiche des erreurs disque depuis ce matin. Il est 10 h, la facturation mensuelle doit partir ce soir. Que fais-tu ?",
+      "rubric": [
+        {"label": "Évaluer immédiatement l'état du stockage (RAID, SMART, journaux)", "weight": 2, "any": ["raid", "smart", "etat du stockage", "journaux", "logs", "degrade"]},
+        {"label": "Sécuriser les données en priorité : sauvegarde fraîche vérifiée", "weight": 3, "any": ["sauvegarde", "backup", "copie"]},
+        {"label": "Réduire le risque : remplacer le disque / migrer les VM vers un autre stockage", "weight": 2, "any": ["remplacer", "migrer", "deplacer", "autre stockage", "autre hote", "disque de rechange"]},
+        {"label": "Prioriser la facturation avec le métier (plan B, délais)", "weight": 2, "any": ["facturation", "metier", "priorit", "plan b", "direction"]},
+        {"label": "Éviter les actions risquées sous pression (reconstruction pendant la charge, redémarrages)", "weight": 1, "any": ["eviter", "risque", "pas de redemarrage", "prudence", "rebuild"]},
+        {"label": "Communication et retour d'expérience (SPOF à supprimer)", "weight": 1, "any": ["communi", "spof", "point unique", "retour d'experience", "redondance"]}
+      ],
+      "min_words": 60,
+      "expected": "Évaluer : état du RAID (dégradé ?), SMART, journaux de l'hyperviseur. Priorité absolue aux données : lancer une sauvegarde fraîche des VM (au minimum de l'application de facturation et de sa base) et vérifier qu'elle est restaurable. Informer la direction et le service facturation, convenir d'un plan B (générer la facturation dès que possible, sur une VM restaurée ailleurs si besoin). Réduire le risque : remplacer le disque défaillant si un disque de rechange est disponible (en évaluant le risque de la reconstruction), ou migrer les VM vers un autre stockage/hôte. Éviter les redémarrages ou opérations lourdes non nécessaires. Ensuite : retour d'expérience et suppression du point unique de défaillance (second hôte, stockage redondant, supervision SMART).",
+      "explanation": "Sous pression, le professionnel protège d'abord ce qui est irremplaçable (les données), aligne les décisions sur la priorité métier (la facturation) et évite les manipulations hasardeuses. La cause profonde (un seul hyperviseur) doit être traitée après l'urgence.",
+      "example": "La reconstruction d'un RAID 5 sur des disques du même lot a fait lâcher un second disque : sans sauvegarde fraîche, les données auraient été perdues.",
+      "command": "sudo smartctl -a /dev/sdb\ncat /proc/mdstat\nvirsh list --all",
+      "pitfall": "Lancer la reconstruction du RAID avant d'avoir une sauvegarde récente vérifiée.",
+      "followup": "Pourquoi une reconstruction de RAID 5 est-elle une période à haut risque ?",
+      "time": 900,
+      "skills": ["Gestion d'incident", "Stockage", "Priorisation"], "sources": ["man 8 smartctl", "man 8 mdadm"]
+    },
+    {
+      "id": "ot-5-04", "domain": "ot", "subdomain": "Sécurité des infrastructures critiques", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Explique pourquoi le système instrumenté de sécurité (SIS) doit rester indépendant du système de contrôle-commande (BPCS), et comment la cybersécurité s'articule avec la sûreté de fonctionnement (IEC 61511).",
+      "rubric": [
+        {"label": "Le SIS est la dernière barrière automatique qui ramène le process en état sûr", "weight": 2, "any": ["derniere barriere", "etat sur", "repli", "mise en securite", "barriere"]},
+        {"label": "Indépendance : une compromission du BPCS ne doit pas désactiver le SIS (pas de mode commun)", "weight": 3, "any": ["independ", "mode commun", "separe", "isole"]},
+        {"label": "Risque démontré par des attaques ciblant les SIS (Triton/Trisis)", "weight": 2, "any": ["triton", "trisis", "triconex"]},
+        {"label": "IEC 61511 exige une évaluation des risques cyber du SIS / lien avec IEC 62443", "weight": 2, "any": ["61511", "62443", "evaluation", "analyse de risque"]},
+        {"label": "Mesures : réseau séparé, accès en écriture contrôlés (clé physique), surveillance", "weight": 1, "any": ["cle", "reseau separe", "acces en ecriture", "surveill", "mode program"]}
+      ],
+      "min_words": 50,
+      "expected": "Le SIS met automatiquement le process en état sûr lorsque les autres barrières (contrôle-commande, opérateurs) ont échoué. S'il partage le réseau, les postes ou les comptes du BPCS, une même attaque peut provoquer l'événement dangereux ET désactiver la barrière (défaillance de mode commun). L'attaque Triton/Trisis (2017) visait précisément des contrôleurs de sécurité Triconex. IEC 61511 (2e édition) impose une évaluation des risques de sécurité informatique du SIS, en cohérence avec l'IEC 62443. Mesures : architecture séparée, interfaces minimales et contrôlées avec le BPCS, programmation possible uniquement via un poste dédié et une clé physique en position RUN, surveillance des changements, procédures d'accès.",
+      "explanation": "Sûreté (protéger les personnes et l'environnement contre les défaillances) et sécurité (protéger contre les actes malveillants) convergent en OT : une attaque peut créer un scénario dangereux. L'indépendance des barrières est un principe de base de l'analyse de risques industriels.",
+      "example": "Triton a été découvert parce qu'une erreur du logiciel malveillant a déclenché une mise en sécurité de l'usine.",
+      "command": "# Vérifier : position des clés RUN/PROG des contrôleurs SIS, flux réseau BPCS↔SIS limités et documentés",
+      "pitfall": "Connecter le SIS au réseau de supervision « pour faciliter la maintenance ».",
+      "followup": "Qu'est-ce qu'une défaillance de mode commun ?",
+      "time": 480,
+      "skills": ["SIS", "Sûreté", "IEC 61511"], "sources": ["IEC 61511-1:2016 clause 8.2.4", "MITRE ATT&CK for ICS S1009 (Triton)"]
+    },
+    {
+      "id": "ot-6-04", "domain": "ot", "subdomain": "OT Security", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — La direction d'un syndicat des eaux te demande d'organiser le premier exercice de crise cyber impliquant la station de production d'eau potable. Comment le prépares-tu et que doit-il permettre de vérifier ?",
+      "rubric": [
+        {"label": "Objectifs clairs (décision, communication, conduite en mode dégradé, coordination IT/OT)", "weight": 2, "any": ["objectif", "decision", "mode degrade", "coordination"]},
+        {"label": "Scénario réaliste et sûr (pas d'action réelle sur le process)", "weight": 3, "any": ["scenario", "realiste", "sur table", "simulation", "sans impact", "pas d'action reelle"]},
+        {"label": "Participants : direction, exploitation, IT, communication, autorités/ARS", "weight": 2, "any": ["direction", "exploitation", "communication", "ars", "prefecture", "participants", "autorites"]},
+        {"label": "Vérifier la conduite manuelle/locale et les procédures papier", "weight": 2, "any": ["manuel", "local", "papier", "procedure", "sans informatique"]},
+        {"label": "Observateurs, retour d'expérience et plan d'actions", "weight": 2, "any": ["observateur", "retour d'experience", "retex", "plan d'action", "debriefing"]}
+      ],
+      "min_words": 70,
+      "expected": "Définir des objectifs (tester la prise de décision, l'alerte et l'escalade, la coordination IT/OT, la conduite de la station en mode dégradé sans supervision, la communication avec les autorités sanitaires et le public). Construire un scénario réaliste (rançongiciel atteignant la supervision, doute sur l'intégrité des consignes de traitement) joué sur table ou en simulation, sans aucune action réelle sur le process. Réunir direction, exploitation, IT, communication, juridique, et simuler l'ARS/préfecture/CERT. Vérifier l'existence et l'efficacité des procédures de conduite manuelle locale, des fiches réflexes papier, des annuaires de crise hors SI. Prévoir des observateurs, un débriefing à chaud et à froid, un rapport et un plan d'actions suivi.",
+      "explanation": "Les exercices révèlent ce que les documents ne montrent pas : contacts introuvables, procédures dépendant du SI tombé, décisions sans responsable. Pour un service vital comme l'eau potable, la capacité à produire en mode dégradé et à informer les autorités sanitaires est centrale.",
+      "example": "Découverte de l'exercice : les procédures de conduite manuelle étaient stockées uniquement sur le serveur de fichiers chiffré par le scénario.",
+      "command": "# Supports : guide ANSSI « Organiser un exercice de gestion de crise cyber »",
+      "pitfall": "Réaliser un exercice purement technique sans la direction ni la communication, ou tester sur le process réel.",
+      "followup": "Quels indicateurs utiliser pour mesurer les progrès d'un exercice à l'autre ?",
+      "time": 1200,
+      "skills": ["Gestion de crise", "Continuité d'activité", "Eau potable"], "sources": ["ANSSI - Organiser un exercice de gestion de crise cyber (2020)"]
+    }
+  ]
+}

@@ -97,7 +97,11 @@ def select_questions(candidates: Iterable[Candidate], ctx: SelectionContext, n: 
         options.sort(key=lambda c: (abs(c.level - lvl), c.level > lvl))
         best = abs(options[0].level - lvl), options[0].level > lvl
         same = [c for c in options if (abs(c.level - lvl), c.level > lvl) == best]
-        pick = rng.choice(same)
+        # Tirage d'abord du sous-domaine puis de la question : couvre tout le programme
+        # et évite qu'un sous-domaine très fourni (exercices calculés) ne domine.
+        subdomains = sorted({c.subdomain for c in same})
+        sub = rng.choice(subdomains)
+        pick = rng.choice([c for c in same if c.subdomain == sub])
         chosen.append(pick.id)
         used_domains.append(domain)
 

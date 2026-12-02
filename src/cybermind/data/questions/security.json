@@ -1,0 +1,665 @@
+{
+  "domain": "security",
+  "questions": [
+    {
+      "id": "sec-1-01", "subdomain": "Triade CIA", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie le « A » de la triade CIA (DIC en français) ?",
+      "choices": [
+        {"text": "Availability — Disponibilité : l'information est accessible quand on en a besoin", "correct": true, "why": "C = Confidentialité, I = Intégrité, A = Disponibilité."},
+        {"text": "Authentication — Authentification", "why": "Importante, mais ce n'est pas un pilier de la triade."},
+        {"text": "Audit", "why": "L'audit est une activité, pas un objectif de la triade."},
+        {"text": "Anonymat", "why": "Faux."}
+      ],
+      "expected": "Disponibilité (Availability).",
+      "explanation": "Confidentialité : seules les personnes autorisées accèdent à l'information. Intégrité : l'information n'est pas modifiée de façon non autorisée. Disponibilité : le service et les données sont accessibles. Chaque menace et chaque mesure se rattache à un ou plusieurs de ces objectifs.",
+      "example": "Un rançongiciel attaque la disponibilité (chiffrement) et souvent la confidentialité (exfiltration avant chiffrement).",
+      "command": "# Exemples de mesures : chiffrement (C), sommes de contrôle/signatures (I), redondance et sauvegardes (D)",
+      "pitfall": "Ne penser la sécurité qu'en termes de confidentialité et oublier la disponibilité.",
+      "followup": "Quel objectif de la triade une attaque DDoS vise-t-elle ?",
+      "skills": ["Fondamentaux"], "sources": ["ISO/IEC 27000"]
+    },
+    {
+      "id": "sec-1-02", "subdomain": "Hashing", "level": 1, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre le hachage et le chiffrement ?",
+      "choices": [
+        {"text": "Le hachage est à sens unique (on ne retrouve pas la donnée) ; le chiffrement est réversible avec la clé", "correct": true, "why": "Hachage = empreinte ; chiffrement = confidentialité réversible."},
+        {"text": "Le hachage est plus sûr que le chiffrement", "why": "Ils ne répondent pas au même besoin."},
+        {"text": "Ce sont deux mots pour la même chose", "why": "Faux."},
+        {"text": "Le chiffrement ne nécessite pas de clé", "why": "Un chiffrement sans clé n'est qu'un encodage (ex. Base64)."}
+      ],
+      "expected": "Hachage : fonction à sens unique produisant une empreinte de taille fixe. Chiffrement : transformation réversible avec une clé.",
+      "explanation": "On hache pour vérifier l'intégrité (sha256sum d'un fichier) ou stocker des mots de passe (avec un algorithme lent et salé : Argon2id, bcrypt, yescrypt). On chiffre pour protéger la confidentialité (AES, ChaCha20). Base64 n'est ni l'un ni l'autre : c'est un encodage.",
+      "example": "sha256sum ubuntu-24.04.iso compare l'empreinte avec celle publiée par Canonical.",
+      "command": "sha256sum fichier\necho -n 'test' | sha256sum\nopenssl enc -aes-256-cbc -pbkdf2 -in a.txt -out a.enc",
+      "pitfall": "Stocker des mots de passe avec MD5 ou SHA-256 simple (trop rapides, attaquables par dictionnaire).",
+      "followup": "À quoi sert le sel (salt) dans le stockage des mots de passe ?",
+      "skills": ["Cryptographie", "Hachage"], "sources": ["NIST SP 800-63B"]
+    },
+    {
+      "id": "sec-1-03", "subdomain": "Authentification", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "L'authentification multifacteur (MFA) combine des facteurs de catégories différentes. Laquelle de ces combinaisons est une vraie MFA ?",
+      "choices": [
+        {"text": "Un mot de passe + un code généré par une application TOTP sur le téléphone", "correct": true, "why": "Quelque chose que je sais + quelque chose que je possède."},
+        {"text": "Un mot de passe + une question secrète", "why": "Deux facteurs de connaissance : ce n'est pas de la MFA."},
+        {"text": "Deux mots de passe différents", "why": "Même catégorie."},
+        {"text": "Un identifiant + un mot de passe", "why": "L'identifiant n'est pas secret."}
+      ],
+      "expected": "Deux facteurs de catégories différentes : connaissance, possession, inhérence (biométrie).",
+      "explanation": "Les catégories : ce que je sais (mot de passe), ce que je possède (téléphone, clé FIDO2), ce que je suis (empreinte). Les clés FIDO2/WebAuthn résistent au phishing ; les SMS sont les plus faibles (SIM swapping).",
+      "example": "Une clé de sécurité FIDO2 refuse de signer pour un faux site : le phishing échoue.",
+      "command": "# Activer la MFA en priorité sur : messagerie, VPN, comptes administrateurs, cloud",
+      "pitfall": "Accepter une notification push MFA qu'on n'a pas demandée (attaque par fatigue MFA).",
+      "followup": "Pourquoi FIDO2 résiste-t-il au phishing alors que TOTP non ?",
+      "skills": ["Authentification", "MFA"], "sources": ["NIST SP 800-63B", "https://fidoalliance.org/fido2/"]
+    },
+    {
+      "id": "sec-1-04", "subdomain": "Fondamentaux", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Qu'est-ce que le phishing (hameçonnage) ?",
+      "choices": [
+        {"text": "Une technique qui trompe une personne, souvent par un message imitant une source de confiance, pour lui voler des informations ou lui faire exécuter une action", "correct": true, "why": "C'est de l'ingénierie sociale."},
+        {"text": "Un virus qui chiffre les fichiers", "why": "C'est un rançongiciel."},
+        {"text": "Une attaque qui sature un serveur", "why": "C'est un déni de service."},
+        {"text": "Un scan de ports", "why": "C'est de la reconnaissance technique."}
+      ],
+      "expected": "Ingénierie sociale visant à voler des identifiants/données ou à faire exécuter une action (pièce jointe, virement).",
+      "explanation": "Le phishing reste le premier vecteur d'intrusion. Indices : urgence, expéditeur ou domaine approchant (micros0ft.com), lien dont la destination diffère du texte, demande inhabituelle. Défenses : MFA résistante au phishing, filtrage, SPF/DKIM/DMARC, sensibilisation, procédures de vérification hors bande.",
+      "example": "Faux courriel « Votre colis est bloqué » menant à une page qui imite le transporteur et demande la carte bancaire.",
+      "command": "# Examiner les en-têtes : Authentication-Results (spf=, dkim=, dmarc=)",
+      "pitfall": "Penser que seuls les « naïfs » se font piéger : les campagnes ciblées (spear phishing) trompent aussi des experts.",
+      "followup": "Comment SPF, DKIM et DMARC aident-ils à lutter contre l'usurpation d'un domaine ?",
+      "skills": ["Ingénierie sociale"], "sources": ["https://www.cybermalveillance.gouv.fr/"]
+    },
+    {
+      "id": "sec-1-05", "subdomain": "Fondamentaux", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Que signifie le principe du « moindre privilège » ?",
+      "choices": [
+        {"text": "Chaque utilisateur ou programme ne reçoit que les droits strictement nécessaires à sa tâche", "correct": true, "why": "Cela limite l'impact d'une erreur ou d'une compromission."},
+        {"text": "Les utilisateurs doivent avoir le moins de mots de passe possible", "why": "Sans rapport."},
+        {"text": "Les administrateurs doivent avoir tous les droits", "why": "Même les administrateurs doivent utiliser un compte non privilégié pour le quotidien."},
+        {"text": "Il faut acheter le moins de licences possible", "why": "Sans rapport."}
+      ],
+      "expected": "Accorder le minimum de droits nécessaire, pour la durée nécessaire.",
+      "explanation": "Le moindre privilège réduit la surface d'attaque et le rayon d'impact. Exemples : service web sous un utilisateur dédié, comptes administrateurs séparés des comptes bureautiques, droits sudo restreints, jetons d'API à portée limitée.",
+      "example": "Un compte de service de sauvegarde avec un accès en lecture seule aux données.",
+      "command": "sudo -l\nid\ngetfacl /srv/data",
+      "pitfall": "Ajouter les utilisateurs au groupe admin « pour que ça marche ».",
+      "followup": "Qu'est-ce que le principe de séparation des tâches ?",
+      "skills": ["Fondamentaux", "Gestion des identités"], "sources": ["NIST SP 800-53 AC-6"]
+    },
+    {
+      "id": "sec-1-06", "subdomain": "Pentesting", "level": 1, "type": "single_choice", "format": "single",
+      "prompt": "Avant de réaliser un test d'intrusion, quel document est indispensable ?",
+      "choices": [
+        {"text": "Une autorisation écrite du propriétaire du système, avec un périmètre et des règles d'engagement définis", "correct": true, "why": "Sans autorisation, c'est une intrusion illégale."},
+        {"text": "Une simple autorisation orale de n'importe quel employé", "why": "Il faut une personne habilitée et un écrit."},
+        {"text": "Aucun document si les intentions sont bonnes", "why": "Les intentions ne changent rien juridiquement (article 323-1 du Code pénal)."},
+        {"text": "La liste des mots de passe", "why": "Sans rapport."}
+      ],
+      "expected": "Autorisation écrite + périmètre + règles d'engagement (convention d'audit).",
+      "explanation": "Le cadre définit : cibles autorisées (IP, domaines), dates et horaires, techniques interdites (déni de service, ingénierie sociale…), contacts d'urgence, traitement des données découvertes. Pour s'entraîner : laboratoires personnels, plateformes de CTF, VM volontairement vulnérables.",
+      "example": "Un auditeur s'arrête et prévient le client dès qu'il découvre des traces d'une compromission réelle.",
+      "command": "# Environnements d'entraînement légaux : VM vulnérables en réseau isolé (host-only), CTF",
+      "pitfall": "Tester « juste pour voir » le site d'une entreprise ou d'une école.",
+      "followup": "Que doit contenir une section « règles d'engagement » ?",
+      "skills": ["Éthique", "Cadre légal"], "sources": ["Code pénal art. 323-1 à 323-8", "PTES"]
+    },
+    {
+      "id": "sec-2-01", "subdomain": "OWASP Top 10", "level": 2, "type": "single_choice", "format": "single",
+      "prompt": "Quelle est la meilleure protection contre l'injection SQL ?",
+      "choices": [
+        {"text": "Les requêtes paramétrées (requêtes préparées), qui séparent le code SQL des données", "correct": true, "why": "Les données ne peuvent plus être interprétées comme du SQL."},
+        {"text": "Filtrer les apostrophes dans les champs", "why": "Contournable (encodages, contextes numériques) : c'est une liste noire."},
+        {"text": "Masquer les messages d'erreur", "why": "Utile, mais l'injection reste exploitable à l'aveugle."},
+        {"text": "Utiliser HTTPS", "why": "HTTPS protège le transport, pas la requête construite côté serveur."}
+      ],
+      "expected": "Requêtes paramétrées (et ORM correctement utilisé), complétées par le moindre privilège du compte SQL et la validation des entrées.",
+      "explanation": "L'injection survient quand une entrée utilisateur est concaténée dans une requête. Avec une requête préparée, le moteur reçoit d'abord la structure, puis les valeurs comme de simples données. On complète par un compte de base de données sans droits excessifs.",
+      "example": "cursor.execute(\"SELECT * FROM users WHERE email = %s\", (email,))",
+      "command": "# Python (sqlite3) : cur.execute('SELECT * FROM t WHERE id = ?', (user_id,))\n# PHP (PDO) : $st = $pdo->prepare('SELECT * FROM t WHERE id = :id'); $st->execute(['id' => $id]);",
+      "pitfall": "Utiliser f-string ou concaténation dans une requête, même « juste pour un tri » (ORDER BY nécessite une liste blanche).",
+      "followup": "Pourquoi un nom de colonne pour ORDER BY ne peut-il pas être paramétré, et comment le sécuriser ?",
+      "skills": ["Injection SQL", "Sécurité web"], "sources": ["https://owasp.org/Top10/A03_2021-Injection/", "OWASP SQL Injection Prevention Cheat Sheet"]
+    },
+    {
+      "id": "sec-2-02", "subdomain": "Cryptographie", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Pourquoi TLS utilise-t-il à la fois de la cryptographie asymétrique et symétrique ?",
+      "choices": [
+        {"text": "L'asymétrique sert à authentifier le serveur et établir une clé de session ; le symétrique, rapide, chiffre ensuite les données", "correct": true, "why": "On combine les avantages des deux."},
+        {"text": "Pour chiffrer deux fois et être plus sûr", "why": "Ce n'est pas un double chiffrement des données."},
+        {"text": "L'asymétrique chiffre les données, le symétrique les mots de passe", "why": "Inversé et inexact."},
+        {"text": "Par compatibilité avec les vieux navigateurs", "why": "C'est le fonctionnement normal de TLS."}
+      ],
+      "expected": "Échange/accord de clé et authentification par l'asymétrique (ECDHE + certificat), chiffrement des données en symétrique (AES-GCM, ChaCha20-Poly1305).",
+      "explanation": "Le chiffrement asymétrique est lent mais résout la distribution de clés et l'authentification (certificat signé par une autorité). ECDHE fournit la confidentialité persistante : la compromission future de la clé privée ne permet pas de déchiffrer les sessions passées.",
+      "example": "TLS 1.3 : TLS_AES_128_GCM_SHA256 avec échange ECDHE (X25519).",
+      "command": "openssl s_client -connect exemple.fr:443 -tls1_3 </dev/null | grep -E 'Protocol|Cipher'",
+      "pitfall": "Accepter un certificat invalide « pour tester » et oublier de rétablir la vérification.",
+      "followup": "Qu'est-ce que la confidentialité persistante (Perfect Forward Secrecy) ?",
+      "skills": ["TLS", "Cryptographie"], "sources": ["RFC 8446"]
+    },
+    {
+      "id": "sec-2-03", "subdomain": "XSS", "level": 2, "type": "error_identification", "format": "single",
+      "prompt": "Ce code PHP affiche un message de recherche. Quelle vulnérabilité contient-il ?",
+      "context": "<?php\n$q = $_GET['q'];\necho \"<p>Résultats pour : $q</p>\";",
+      "choices": [
+        {"text": "Un XSS réfléchi : le paramètre est inséré dans le HTML sans encodage", "correct": true, "why": "?q=<script>…</script> serait exécuté dans le navigateur de la victime."},
+        {"text": "Une injection SQL", "why": "Aucune requête SQL ici."},
+        {"text": "Un CSRF", "why": "Le CSRF concerne des actions déclenchées à l'insu de l'utilisateur authentifié."},
+        {"text": "Aucune, PHP protège automatiquement", "why": "Faux : il faut encoder explicitement (htmlspecialchars) ou utiliser un moteur de templates qui le fait."}
+      ],
+      "expected": "XSS réfléchi. Correction : echo htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ; + Content-Security-Policy.",
+      "explanation": "Le XSS permet d'exécuter du JavaScript dans le contexte du site : vol de session, actions au nom de l'utilisateur, faux formulaires. La défense principale est l'encodage de sortie adapté au contexte (HTML, attribut, JavaScript, URL), complété par une CSP et des cookies HttpOnly.",
+      "example": "https://site/search.php?q=<img src=x onerror=alert(document.domain)>",
+      "command": "echo htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');\nheader(\"Content-Security-Policy: default-src 'self'\");",
+      "pitfall": "Filtrer « <script> » par liste noire : il existe des centaines de variantes.",
+      "followup": "Quelle différence entre XSS réfléchi, stocké et basé sur le DOM ?",
+      "skills": ["XSS", "Sécurité web"], "sources": ["https://owasp.org/www-community/attacks/xss/", "OWASP XSS Prevention Cheat Sheet"]
+    },
+    {
+      "id": "sec-2-04", "subdomain": "Reconnaissance et OSINT", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre reconnaissance passive et active ?",
+      "choices": [
+        {"text": "Passive : collecter des informations sans interagir directement avec la cible (sources publiques). Active : interagir avec ses systèmes (scans, requêtes)", "correct": true, "why": "La reconnaissance active est détectable et doit être autorisée."},
+        {"text": "Passive : la nuit ; active : le jour", "why": "Sans rapport."},
+        {"text": "Passive : sans outil ; active : avec des outils", "why": "La passive utilise aussi des outils (moteurs, bases de certificats)."},
+        {"text": "Il n'y a aucune différence", "why": "Faux."}
+      ],
+      "expected": "Passive = sources publiques sans contact direct ; active = interaction avec les systèmes de la cible.",
+      "explanation": "Passive : DNS publics, certificats (crt.sh), WHOIS, offres d'emploi, réseaux sociaux, moteurs de recherche. Active : scans de ports, énumération de répertoires, bannières. En défense, l'OSINT sert à mesurer sa propre exposition (sous-domaines oubliés, fuites).",
+      "example": "crt.sh révèle un sous-domaine dev-intranet.exemple.fr oublié et exposé.",
+      "command": "curl -s 'https://crt.sh/?q=%25.exemple.fr&output=json' | jq -r '.[].name_value' | sort -u\nwhois exemple.fr",
+      "pitfall": "Considérer qu'une information publique peut être utilisée sans limite : le cadre légal (RGPD) s'applique aussi à l'OSINT.",
+      "followup": "Comment une entreprise peut-elle réduire ce que l'OSINT révèle d'elle ?",
+      "skills": ["OSINT", "Reconnaissance"], "sources": ["MITRE ATT&CK TA0043"]
+    },
+    {
+      "id": "sec-2-05", "subdomain": "IDS et IPS", "level": 2, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre un IDS et un IPS ?",
+      "choices": [
+        {"text": "L'IDS détecte et alerte ; l'IPS, placé en coupure, peut bloquer le trafic malveillant", "correct": true, "why": "Detection vs Prevention."},
+        {"text": "L'IDS est un antivirus, l'IPS un pare-feu", "why": "Approximation incorrecte."},
+        {"text": "L'IPS ne fonctionne qu'en IPv6", "why": "Sans rapport."},
+        {"text": "Aucune différence", "why": "Faux."}
+      ],
+      "expected": "IDS : analyse passive et alerte (copie du trafic). IPS : en ligne, peut bloquer (risque de faux positifs bloquants).",
+      "explanation": "Suricata ou Snort fonctionnent en IDS (port miroir/SPAN, TAP) ou en IPS (inline). Un IPS mal réglé peut bloquer du trafic légitime : on commence souvent en mode détection pour ajuster les règles.",
+      "example": "Suricata alerte : ET SCAN Nmap Scripting Engine User-Agent Detected.",
+      "command": "sudo suricata -T -c /etc/suricata/suricata.yaml\ntail -f /var/log/suricata/fast.log",
+      "pitfall": "Activer un IPS en blocage sur des règles non ajustées en production.",
+      "followup": "Quelle est la différence entre détection par signature et par comportement (anomalie) ?",
+      "skills": ["IDS", "IPS", "Détection"], "sources": ["https://docs.suricata.io/"]
+    },
+    {
+      "id": "sec-2-06", "subdomain": "Analyse de logs", "level": 2, "type": "command_analysis", "format": "single",
+      "prompt": "Que révèlent ces lignes de /var/log/auth.log ?",
+      "context": "sshd[2211]: Invalid user admin from 185.220.x.x port 50312\nsshd[2213]: Invalid user oracle from 185.220.x.x port 50330\nsshd[2215]: Failed password for root from 185.220.x.x port 50356 ssh2\nsshd[2217]: Invalid user test from 185.220.x.x port 50380",
+      "choices": [
+        {"text": "Une attaque par force brute / dictionnaire sur SSH, essayant des comptes courants depuis la même IP", "correct": true, "why": "Comptes génériques successifs, même source, à quelques secondes d'intervalle."},
+        {"text": "Un utilisateur légitime qui a oublié son mot de passe", "why": "Il ne testerait pas admin, oracle, test, root."},
+        {"text": "Une compromission réussie", "why": "Aucune ligne « Accepted » n'apparaît."},
+        {"text": "Une panne du service SSH", "why": "Le service répond normalement."}
+      ],
+      "expected": "Tentatives de force brute SSH, sans succès visible. Vérifier l'absence de « Accepted », renforcer (clés, fail2ban).",
+      "explanation": "Tout serveur SSH exposé subit ce bruit en permanence. L'important est de s'assurer qu'aucune tentative n'a réussi (grep Accepted), que l'authentification par mot de passe est désactivée et que les IP agressives sont bloquées.",
+      "example": "grep 'Accepted' /var/log/auth.log : seules les connexions par clé des administrateurs doivent apparaître.",
+      "command": "sudo grep -E 'Accepted|Failed|Invalid' /var/log/auth.log | tail\nsudo fail2ban-client status sshd\njournalctl -u ssh --since today | grep -c 'Invalid user'",
+      "pitfall": "Bloquer chaque IP à la main au lieu de traiter la cause (mots de passe autorisés).",
+      "followup": "Quelle ligne prouverait une connexion réussie, et que ferais-tu alors ?",
+      "skills": ["Analyse de logs", "SSH"], "sources": ["man 8 sshd"]
+    },
+    {
+      "id": "sec-2-07", "subdomain": "Hardening", "level": 2, "type": "multiple_choice", "format": "multiple",
+      "prompt": "Quelles mesures réduisent réellement la surface d'attaque d'un serveur ?",
+      "choices": [
+        {"text": "Désinstaller ou désactiver les services inutiles", "correct": true, "why": "Ce qui n'existe pas ne peut pas être attaqué."},
+        {"text": "Appliquer régulièrement les mises à jour de sécurité", "correct": true, "why": "Corrige les vulnérabilités connues."},
+        {"text": "Restreindre les ports exposés par un pare-feu", "correct": true, "why": "Limite qui peut atteindre quoi."},
+        {"text": "Masquer la version du serveur web", "why": "Réduit l'information, mais pas la surface : la vulnérabilité reste."},
+        {"text": "Changer le logo de la page de connexion", "why": "Aucun effet."}
+      ],
+      "expected": "Supprimer l'inutile, patcher, filtrer l'exposition.",
+      "explanation": "La surface d'attaque est l'ensemble des points d'entrée possibles. Les mesures efficaces suppriment ou restreignent ces points. Masquer une bannière relève de la « sécurité par l'obscurité » : acceptable en complément, jamais comme mesure principale.",
+      "example": "Un serveur web où cups, avahi et rpcbind tournaient inutilement.",
+      "command": "sudo ss -tulpn\nsystemctl list-unit-files --state=enabled\nsudo apt autoremove --purge",
+      "pitfall": "Se croire protégé parce que la version d'un logiciel est cachée.",
+      "followup": "Comment vérifier qu'aucun service n'écoute sur 0.0.0.0 sans raison ?",
+      "skills": ["Hardening"], "sources": ["CIS Controls v8 — Control 4"]
+    },
+    {
+      "id": "sec-3-01", "subdomain": "CSRF", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Un site bancaire effectue un virement via « GET /transfer?to=X&amount=Y » en s'appuyant uniquement sur le cookie de session. Pourquoi est-ce dangereux ?",
+      "choices": [
+        {"text": "Une page malveillante peut faire envoyer cette requête par le navigateur de la victime connectée, qui joint automatiquement son cookie (CSRF)", "correct": true, "why": "Le serveur ne distingue pas une action volontaire d'une requête forgée."},
+        {"text": "Parce que GET est plus lent que POST", "why": "Sans rapport."},
+        {"text": "Parce que le cookie peut être lu par n'importe quel site", "why": "Le site attaquant ne lit pas le cookie : il le fait envoyer."},
+        {"text": "Il n'y a pas de danger avec HTTPS", "why": "HTTPS ne protège pas du CSRF."}
+      ],
+      "expected": "CSRF : actions déclenchées à l'insu de l'utilisateur authentifié. Défenses : méthodes non-GET pour les actions, jetons anti-CSRF, cookies SameSite, vérification de l'origine, ré-authentification pour les actions sensibles.",
+      "explanation": "Le navigateur joint automatiquement les cookies à une requête vers un domaine. Une simple balise <img src=\"https://banque/transfer?to=pirate&amount=1000\"> sur un site tiers suffit. GET ne doit jamais modifier l'état. SameSite=Lax (par défaut dans les navigateurs récents) bloque une grande partie des cas, mais pas tous.",
+      "example": "<img src=\"https://banque.example/transfer?to=attaquant&amount=1000\" width=0 height=0>",
+      "command": "Set-Cookie: session=…; Secure; HttpOnly; SameSite=Lax\n# + jeton CSRF caché dans chaque formulaire, vérifié côté serveur",
+      "pitfall": "Penser que SameSite rend les jetons CSRF inutiles dans tous les cas (sous-domaines, méthodes GET qui modifient l'état…).",
+      "followup": "Pourquoi un jeton CSRF doit-il être imprévisible et lié à la session ?",
+      "skills": ["CSRF", "Sécurité web"], "sources": ["OWASP CSRF Prevention Cheat Sheet"]
+    },
+    {
+      "id": "sec-3-02", "subdomain": "SSRF", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Une application cloud propose « Importer une image depuis une URL ». Un attaquant saisit http://169.254.169.254/latest/meta-data/. Quel est le risque ?",
+      "choices": [
+        {"text": "SSRF : le serveur effectue la requête vers son service interne de métadonnées et peut révéler des identifiants cloud temporaires", "correct": true, "why": "Le serveur devient un relais vers des ressources internes."},
+        {"text": "Aucun, cette adresse n'existe pas", "why": "C'est l'adresse du service de métadonnées des instances cloud."},
+        {"text": "Un XSS", "why": "Le problème est côté serveur."},
+        {"text": "Une injection SQL", "why": "Aucune requête SQL n'est en jeu."}
+      ],
+      "expected": "SSRF vers le service de métadonnées → vol de jetons IAM. Défenses : liste blanche de destinations, blocage des plages internes après résolution DNS, IMDSv2, isolement réseau du composant qui télécharge.",
+      "explanation": "La SSRF (Server-Side Request Forgery) exploite la confiance réseau du serveur : il peut joindre l'intranet, des bases sans authentification, des interfaces d'administration ou le service de métadonnées. La validation doit porter sur l'adresse IP résolue (et suivre les redirections), pas seulement sur l'URL saisie.",
+      "example": "L'incident Capital One (2019) a reposé notamment sur une SSRF vers le service de métadonnées AWS.",
+      "command": "# AWS : exiger IMDSv2 (jeton de session) : HttpTokens=required",
+      "pitfall": "Filtrer « localhost » et « 127.0.0.1 » par chaîne de caractères : contournable (décimal, IPv6, DNS qui pointe vers une IP interne, redirections).",
+      "followup": "Pourquoi faut-il valider l'adresse IP après la résolution DNS, et quel est le risque de « DNS rebinding » ?",
+      "skills": ["SSRF", "Sécurité cloud"], "sources": ["https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/"]
+    },
+    {
+      "id": "sec-3-03", "subdomain": "Énumération", "level": 3, "type": "command_analysis", "format": "multiple",
+      "prompt": "Résultat d'un scan de ta VM de laboratoire. Quels points méritent une investigation prioritaire ?",
+      "context": "PORT     STATE SERVICE     VERSION\n21/tcp   open  ftp         vsftpd 2.3.4\n22/tcp   open  ssh         OpenSSH 9.6p1 Ubuntu\n80/tcp   open  http        Apache httpd 2.4.58\n3306/tcp open  mysql       MySQL 5.5.62\n6379/tcp open  redis       Redis key-value store (no auth)",
+      "choices": [
+        {"text": "vsftpd 2.3.4 : version historiquement connue pour une porte dérobée", "correct": true, "why": "Version célèbre (CVE-2011-2523) dans les labs."},
+        {"text": "Redis exposé sans authentification", "correct": true, "why": "Accès complet aux données, souvent exploitable pour écrire des fichiers."},
+        {"text": "MySQL 5.5 exposé sur le réseau, version en fin de vie", "correct": true, "why": "Plus de correctifs ; la base ne devrait pas être exposée."},
+        {"text": "OpenSSH 9.6p1 sur le port 22", "why": "Version récente et maintenue : faible priorité (vérifier toutefois sa configuration)."}
+      ],
+      "expected": "vsftpd 2.3.4, Redis sans authentification, MySQL 5.5 exposé.",
+      "explanation": "La priorisation combine : vulnérabilités connues de la version, absence d'authentification, exposition inutile et fin de support. En défense, chaque point se traduit par une action : mise à jour, liaison sur 127.0.0.1, authentification, pare-feu.",
+      "example": "Redis : protected-mode yes, bind 127.0.0.1, requirepass/ACL.",
+      "command": "sudo nmap -sV -sC -p- 192.168.56.20   # VM de lab uniquement\nsearchsploit vsftpd 2.3.4",
+      "pitfall": "Se fier uniquement à la bannière : une version peut être corrigée par la distribution (backport) sans changer de numéro.",
+      "followup": "Comment vérifier qu'une version annoncée par une bannière a reçu un correctif rétroporté ?",
+      "skills": ["Énumération", "Analyse de vulnérabilités"], "sources": ["https://nvd.nist.gov/", "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"]
+    },
+    {
+      "id": "sec-3-04", "subdomain": "Sécurité des API", "level": 3, "type": "reasoning", "format": "single",
+      "prompt": "Une API renvoie la facture de l'utilisateur via GET /api/invoices/1042. En changeant 1042 en 1043, un utilisateur voit la facture d'un autre client. Comment s'appelle cette vulnérabilité ?",
+      "choices": [
+        {"text": "BOLA / IDOR : contrôle d'accès absent au niveau de l'objet", "correct": true, "why": "L'API vérifie l'authentification mais pas l'autorisation sur l'objet."},
+        {"text": "Injection SQL", "why": "La requête est légitime ; c'est l'autorisation qui manque."},
+        {"text": "XSS stocké", "why": "Aucun script injecté."},
+        {"text": "Déni de service", "why": "Faux."}
+      ],
+      "expected": "BOLA/IDOR (Broken Object Level Authorization) : vérifier pour chaque objet que l'utilisateur y a droit.",
+      "explanation": "C'est la vulnérabilité n°1 de l'OWASP API Security Top 10. Correction : chaque accès vérifie côté serveur que la ressource appartient à l'utilisateur (ou qu'il a le rôle requis). Des identifiants non prédictibles (UUID) réduisent l'énumération mais ne remplacent jamais le contrôle.",
+      "example": "SELECT … FROM invoices WHERE id = :id AND customer_id = :current_user",
+      "command": "# Test (environnement autorisé) : rejouer la requête avec le jeton d'un autre utilisateur et comparer",
+      "pitfall": "Compter sur l'interface qui « n'affiche pas » les autres identifiants.",
+      "followup": "Quelle est la différence entre BOLA et BFLA (Broken Function Level Authorization) ?",
+      "skills": ["Sécurité des API", "Contrôle d'accès"], "sources": ["https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"]
+    },
+    {
+      "id": "sec-3-05", "subdomain": "Hashing", "level": 3, "type": "config_reading", "format": "single",
+      "prompt": "Dans /etc/shadow d'un serveur Ubuntu 24.04, tu lis « alice:$y$j9T$…$…:19800:0:99999:7::: ». Que signifie $y$ ?",
+      "choices": [
+        {"text": "Le mot de passe est haché avec yescrypt, algorithme lent et salé par défaut sur Ubuntu récent", "correct": true, "why": "Préfixe de yescrypt."},
+        {"text": "Le mot de passe est chiffré en AES", "why": "/etc/shadow contient des empreintes, pas des données chiffrées."},
+        {"text": "Le compte est verrouillé", "why": "Un compte verrouillé commence par ! ou *."},
+        {"text": "Le mot de passe est en clair", "why": "Jamais."}
+      ],
+      "expected": "yescrypt.",
+      "explanation": "Préfixes courants : $1$ MD5-crypt (obsolète), $5$ SHA-256-crypt, $6$ SHA-512-crypt, $2b$ bcrypt, $y$ yescrypt. Les algorithmes modernes sont volontairement coûteux pour freiner les attaques hors ligne. Les champs suivants gèrent la date de changement et l'expiration.",
+      "example": "sudo chage -l alice affiche la politique d'expiration.",
+      "command": "sudo getent shadow alice\nsudo chage -l alice\ngrep ENCRYPT_METHOD /etc/login.defs",
+      "pitfall": "Laisser /etc/shadow lisible par d'autres que root/shadow (droits normaux : 640 root:shadow).",
+      "followup": "Pourquoi un algorithme de hachage de mot de passe doit-il être lent ?",
+      "skills": ["Hachage", "Sécurité Linux"], "sources": ["man 5 shadow", "man 5 crypt"]
+    },
+    {
+      "id": "sec-3-06", "subdomain": "Threat Modeling", "level": 3, "type": "practical", "format": "rubric",
+      "prompt": "Applique la méthode STRIDE au formulaire de connexion d'une application web : donne au moins une menace par catégorie.",
+      "rubric": [
+        {"label": "Spoofing : usurpation d'identité (vol d'identifiants, credential stuffing)", "weight": 1, "any": ["spoofing", "usurpation", "credential stuffing", "vol d'identifiant"]},
+        {"label": "Tampering : altération (modification de requête, paramètres)", "weight": 1, "any": ["tampering", "alteration", "modification"]},
+        {"label": "Repudiation : absence de traces (journalisation)", "weight": 1, "any": ["repudiation", "journalis", "tracab", "non trace", "logs?"]},
+        {"label": "Information disclosure : fuite (messages d'erreur, énumération de comptes)", "weight": 1, "any": ["information disclosure", "divulg", "fuite", "enumeration", "message d'erreur", "messages generiques"]},
+        {"label": "Denial of service : blocage (verrouillage de comptes, saturation)", "weight": 1, "any": ["denial", "deni de service", "dos", "saturation", "verrouillage"]},
+        {"label": "Elevation of privilege : obtenir des droits supérieurs", "weight": 1, "any": ["elevation", "privilege", "admin"]}
+      ],
+      "min_words": 40,
+      "expected": "S : credential stuffing/phishing → MFA, détection. T : modification de paramètres (role=admin) → validation serveur. R : connexions non tracées → journaliser succès/échecs. I : « utilisateur inconnu » vs « mot de passe incorrect » → messages génériques. D : verrouillage de comptes abusif → limitation progressive, CAPTCHA. E : contournement de l'authentification ou fixation de session → régénérer l'ID de session, contrôles côté serveur.",
+      "explanation": "STRIDE est une grille d'analyse systématique qui évite d'oublier des familles de menaces. On l'applique sur un diagramme de flux de données, à chaque élément et frontière de confiance, puis on associe des contre-mesures.",
+      "example": "Message unique « Identifiant ou mot de passe incorrect » pour empêcher l'énumération des comptes.",
+      "command": "# Outils : OWASP Threat Dragon, Microsoft Threat Modeling Tool",
+      "pitfall": "Faire un threat model une seule fois et ne jamais le mettre à jour.",
+      "followup": "Qu'est-ce qu'une frontière de confiance dans un diagramme de flux de données ?",
+      "time": 300,
+      "skills": ["Threat Modeling", "STRIDE"], "sources": ["https://owasp.org/www-community/Threat_Modeling", "https://learn.microsoft.com/fr-fr/azure/security/develop/threat-modeling-tool-threats"]
+    },
+    {
+      "id": "sec-3-07", "subdomain": "Analyse de logs", "level": 3, "type": "command_analysis", "format": "single",
+      "prompt": "Que révèle cette ligne du journal d'accès d'un serveur web ?",
+      "context": "203.0.113.7 - - [12/Mar/2026:03:14:07 +0100] \"GET /products.php?id=1%27%20UNION%20SELECT%20username,password%20FROM%20users--%20- HTTP/1.1\" 200 5123 \"-\" \"sqlmap/1.8\"",
+      "choices": [
+        {"text": "Une tentative d'injection SQL automatisée (sqlmap) ; le code 200 et la taille de réponse doivent être analysés pour savoir si elle a réussi", "correct": true, "why": "UNION SELECT encodé + User-Agent sqlmap."},
+        {"text": "Une simple consultation de produit", "why": "Le paramètre id contient une charge SQL."},
+        {"text": "Un XSS", "why": "Pas de JavaScript injecté."},
+        {"text": "Un scan de ports", "why": "C'est une requête HTTP applicative."}
+      ],
+      "expected": "Injection SQL UNION via sqlmap ; vérifier si elle a réussi (taille anormale, données dans la réponse) et corriger avec des requêtes paramétrées.",
+      "explanation": "%27 = apostrophe, %20 = espace. Le code 200 ne prouve pas le succès, mais une taille de réponse différente des requêtes normales est un indice fort. Il faut corréler avec les journaux de la base et vérifier le code de products.php.",
+      "example": "awk '$7 ~ /UNION|SELECT|%27/' access.log pour lister les tentatives.",
+      "command": "grep -Ei 'union|select|sqlmap|%27' /var/log/apache2/access.log | awk '{print $1}' | sort | uniq -c | sort -rn",
+      "pitfall": "Bloquer seulement le User-Agent sqlmap : l'attaquant le changera.",
+      "followup": "Comment déterminer, à partir des seuls journaux, si des données ont réellement été extraites ?",
+      "skills": ["Analyse de logs", "Injection SQL"], "sources": ["OWASP Logging Cheat Sheet"]
+    },
+    {
+      "id": "sec-3-08", "subdomain": "Gestion des identités", "level": 3, "type": "comparison", "format": "single",
+      "prompt": "Quelle est la différence entre authentification et autorisation ?",
+      "choices": [
+        {"text": "L'authentification vérifie qui tu es ; l'autorisation détermine ce que tu as le droit de faire", "correct": true, "why": "AuthN vs AuthZ."},
+        {"text": "Ce sont des synonymes", "why": "Faux."},
+        {"text": "L'autorisation se fait avant l'authentification", "why": "On doit d'abord savoir qui est l'utilisateur."},
+        {"text": "L'authentification concerne les fichiers, l'autorisation les réseaux", "why": "Faux."}
+      ],
+      "expected": "Authentification = preuve d'identité ; autorisation = droits accordés à cette identité.",
+      "explanation": "OAuth 2.0 est un protocole d'autorisation (délégation d'accès) ; OpenID Connect ajoute une couche d'authentification au-dessus. Beaucoup de failles viennent d'une authentification correcte suivie d'une autorisation absente (IDOR).",
+      "example": "Se connecter à l'intranet (authN) ne donne pas accès au dossier RH (authZ).",
+      "command": "id   # identité et groupes, base des autorisations Unix",
+      "pitfall": "Utiliser OAuth 2.0 seul (sans OIDC) pour « authentifier » un utilisateur.",
+      "followup": "Qu'apporte OpenID Connect par rapport à OAuth 2.0 ?",
+      "skills": ["IAM"], "sources": ["RFC 6749", "https://openid.net/specs/openid-connect-core-1_0.html"]
+    },
+    {
+      "id": "sec-4-01", "subdomain": "Incident Response", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Ton EDR signale qu'un poste de la comptabilité communique toutes les 60 secondes avec une IP inconnue à l'étranger. Quelles sont tes premières actions ?",
+      "rubric": [
+        {"label": "Qualifier rapidement (réputation IP, processus à l'origine, faux positif ?)", "weight": 2, "any": ["qualif", "reputation", "processus", "faux positif", "virustotal", "threat intel"]},
+        {"label": "Contenir : isoler le poste du réseau (sans l'éteindre)", "weight": 3, "any": ["isoler", "isolement", "containment", "contenir", "debrancher du reseau", "quarantaine"]},
+        {"label": "Préserver les preuves (mémoire, journaux) — ne pas éteindre", "weight": 2, "any": ["preuve", "memoire", "ne pas eteindre", "dump", "forensi", "artefact"]},
+        {"label": "Évaluer l'étendue : autres postes en contact avec cette IP (proxy, DNS, pare-feu)", "weight": 2, "any": ["autres postes", "etendue", "perimetre", "proxy", "dns", "logs du pare-?feu", "chasse", "hunt"]},
+        {"label": "Escalader selon la procédure / informer", "weight": 1, "any": ["escalad", "procedure", "informer", "csirt", "cert", "responsable"]},
+        {"label": "Bloquer l'IP/domaine de C2 au niveau réseau", "weight": 1, "any": ["bloquer", "blacklist", "liste noire", "pare-?feu", "dns sinkhole"]}
+      ],
+      "min_words": 40,
+      "expected": "Une communication périodique (beaconing) évoque un C2. Qualifier : processus responsable, réputation de l'IP. Contenir : isoler le poste via l'EDR (sans l'éteindre pour préserver la mémoire). Préserver : capture mémoire, journaux. Étendue : rechercher l'IP/le domaine dans les journaux proxy, DNS et pare-feu pour trouver d'autres machines. Bloquer l'indicateur. Escalader selon la procédure de réponse à incident et documenter chaque action horodatée.",
+      "explanation": "Les premières minutes déterminent l'issue : contenir sans détruire les preuves et sans alerter inutilement l'attaquant. Le beaconing à intervalle régulier est une signature classique de malware de type RAT ou de framework C2.",
+      "example": "Le processus rundll32.exe, lancé depuis le dossier Temp, contacte l'IP toutes les 60 s ± 10 % (jitter).",
+      "command": "# Linux : sudo ss -tnp | grep <IP> ; sudo ls -l /proc/<PID>/exe\n# Recherche réseau : grep <IP> /var/log/proxy/*.log",
+      "pitfall": "Éteindre ou réinstaller immédiatement le poste : les preuves volatiles sont perdues et l'étendue de l'attaque reste inconnue.",
+      "followup": "Comment le « jitter » des C2 complique-t-il la détection du beaconing ?",
+      "time": 300,
+      "skills": ["Réponse à incident", "SOC"], "sources": ["NIST SP 800-61r2", "MITRE ATT&CK T1071"]
+    },
+    {
+      "id": "sec-4-02", "subdomain": "SIEM et SOC", "level": 4, "type": "practical", "format": "rubric",
+      "prompt": "Rédige en langage naturel une règle de détection SIEM pour repérer une attaque par « password spraying » sur l'annuaire de l'entreprise.",
+      "rubric": [
+        {"label": "Principe : une source essaie peu de mots de passe sur beaucoup de comptes", "weight": 3, "any": ["beaucoup de comptes", "plusieurs comptes", "nombre de comptes distincts", "comptes differents", "distinct"]},
+        {"label": "Fenêtre temporelle et seuil", "weight": 2, "any": ["fenetre", "minutes", "heure", "seuil", "plus de \\d+"]},
+        {"label": "Événements d'échec d'authentification (4625/4771, auth failure)", "weight": 2, "any": ["4625", "4771", "echec", "failed"]},
+        {"label": "Regroupement par IP source (ou agent/ASN)", "weight": 1, "any": ["par ip", "ip source", "meme source", "group by"]},
+        {"label": "Réduction des faux positifs et action (succès après échecs, alerte)", "weight": 2, "any": ["faux positif", "succes apres", "exclu", "liste blanche", "alerte", "priorit"]}
+      ],
+      "min_words": 30,
+      "expected": "Sur une fenêtre de 15 à 60 min, compter les échecs d'authentification (Windows 4625/4771, échecs Entra ID, VPN) regroupés par IP source ; alerter si le nombre de comptes DISTINCTS dépasse un seuil (ex. > 15) avec peu d'essais par compte ; augmenter la sévérité si un succès suit pour l'un de ces comptes ; exclure les sources connues (serveurs NAT internes documentés) après analyse.",
+      "explanation": "Le password spraying évite le verrouillage des comptes en testant un mot de passe courant (Printemps2026!) sur de nombreux comptes. Une règle classique « N échecs sur un compte » ne le voit pas : il faut compter les comptes distincts par source.",
+      "example": "index=auth action=failure | bin _time span=30m | stats dc(user) as comptes by src_ip, _time | where comptes > 15",
+      "command": "# Splunk/Wazuh/Sentinel : agrégation dc(user) by src_ip sur une fenêtre glissante",
+      "pitfall": "Ne surveiller que le nombre d'échecs par compte.",
+      "followup": "Comment détecter un spraying distribué sur de nombreuses IP (botnet, proxys résidentiels) ?",
+      "time": 300,
+      "skills": ["SIEM", "Détection", "Active Directory"], "sources": ["MITRE ATT&CK T1110.003"]
+    },
+    {
+      "id": "sec-4-03", "subdomain": "Sécurité Linux", "level": 4, "type": "diagnostic", "format": "rubric",
+      "prompt": "Sur un serveur Linux, tu découvres un processus nommé « [kworker/0:2] » qui consomme 100 % d'un CPU et dont le binaire se trouve dans /tmp/.x/. Comment l'analyses-tu ?",
+      "rubric": [
+        {"label": "Reconnaître le camouflage : vrai thread noyau sans exécutable sur disque", "weight": 2, "any": ["camoufl", "deguis", "faux", "thread noyau", "nom trompeur", "usurpe"]},
+        {"label": "Inspecter /proc/PID (exe, cmdline, cwd, environ, fd)", "weight": 3, "any": ["/proc/", "ls -l /proc", "cmdline", "exe"]},
+        {"label": "Connexions réseau du processus (ss -tnp, pool de minage)", "weight": 2, "any": ["ss -", "lsof -i", "connexion", "minage", "mining", "pool"]},
+        {"label": "Persistance : cron, systemd, .bashrc, clés SSH", "weight": 2, "any": ["crontab", "cron", "systemd", "bashrc", "authorized_keys", "persistance"]},
+        {"label": "Préserver une copie et le hash avant suppression ; vecteur d'entrée", "weight": 1, "any": ["copie", "sha256", "hash", "preserv", "vecteur", "comment il est entre"]}
+      ],
+      "min_words": 40,
+      "expected": "Les vrais threads noyau [kworker] n'ont pas d'exécutable : /proc/PID/exe pointant vers /tmp/.x/ prouve un camouflage (souvent un mineur de cryptomonnaie). Inspecter /proc/PID/{exe,cmdline,cwd,environ}, ss -tnp (connexion à un pool), lsof -p. Copier le binaire et calculer son hash avant toute action. Chercher la persistance (crontab -l de chaque utilisateur, /etc/cron.*, unités systemd récentes, ~/.bashrc, authorized_keys). Identifier le vecteur (service vulnérable, mot de passe faible) et considérer le serveur comme compromis.",
+      "explanation": "Les attaquants nomment leurs processus comme des processus système pour passer inaperçus dans ps. /proc permet de voir la réalité. Sans traitement du vecteur et de la persistance, le malware reviendra.",
+      "example": "/proc/4242/exe -> /tmp/.x/xmrig (deleted) ; connexion vers pool.minexmr.example:4444.",
+      "command": "sudo ls -l /proc/4242/exe /proc/4242/cwd\nsudo tr '\\0' ' ' < /proc/4242/cmdline\nsudo ss -tnp | grep 4242\nsudo cp /proc/4242/exe /root/evidence.bin && sha256sum /root/evidence.bin\nsudo ls -la /etc/cron* /var/spool/cron/crontabs",
+      "pitfall": "Tuer le processus puis passer à autre chose : la persistance le relance et le vecteur reste ouvert.",
+      "followup": "Pourquoi un serveur compromis devrait-il idéalement être reconstruit plutôt que « nettoyé » ?",
+      "time": 300,
+      "skills": ["Forensique Linux", "Réponse à incident"], "sources": ["man 5 proc", "MITRE ATT&CK T1036"]
+    },
+    {
+      "id": "sec-4-04", "subdomain": "Sécurité réseau", "level": 4, "type": "case_study", "format": "rubric",
+      "prompt": "Une entreprise expose sur Internet : un site web, un VPN, la messagerie et — par erreur — le bureau à distance (RDP) d'un serveur. Comment priorises-tu les actions de réduction de l'exposition ?",
+      "rubric": [
+        {"label": "Fermer immédiatement l'accès RDP direct (risque majeur)", "weight": 3, "any": ["rdp", "3389", "fermer", "bureau a distance"]},
+        {"label": "Vérifier qu'il n'a pas déjà été exploité (journaux de connexion 4624/4625)", "weight": 2, "any": ["deja", "compromis", "journaux", "4624", "4625", "connexions"]},
+        {"label": "Remplacer par un accès via VPN/bastion avec MFA", "weight": 2, "any": ["vpn", "bastion", "mfa", "passerelle"]},
+        {"label": "Inventaire continu de la surface externe (scan régulier, ASM)", "weight": 2, "any": ["inventaire", "scan", "surface", "asm", "shodan", "censys"]},
+        {"label": "Patch et durcissement des services exposés restants", "weight": 1, "any": ["patch", "mise a jour", "durciss", "correctif"]}
+      ],
+      "min_words": 35,
+      "expected": "1) Fermer RDP exposé (pare-feu) — c'est un vecteur majeur de rançongiciel. 2) Vérifier dans les journaux (4624 logon type 10, 4625) s'il y a eu des connexions suspectes ; si oui, traiter comme incident. 3) Fournir un accès d'administration via VPN ou bastion avec MFA. 4) Patcher et durcir VPN, messagerie, site. 5) Mettre en place un inventaire continu de l'exposition (scans externes planifiés, alertes) pour détecter les prochaines erreurs.",
+      "explanation": "La priorisation se fonde sur probabilité × impact. RDP exposé est massivement scanné et attaqué (force brute, vulnérabilités) : c'est l'urgence. Puis on vérifie l'éventuelle compromission passée, et on corrige la cause (absence de contrôle de l'exposition).",
+      "example": "Plusieurs familles de rançongiciels ont pour vecteur d'entrée principal des accès RDP exposés.",
+      "command": "nmap -Pn -p 3389 <ip_publique>   # sur ses propres IP\n# Windows : Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} | ? {$_.Properties[8].Value -eq 10}",
+      "pitfall": "Simplement changer le port de RDP.",
+      "followup": "Quels journaux Windows permettent de reconstituer des connexions RDP ?",
+      "time": 300,
+      "skills": ["Surface d'attaque", "Priorisation"], "sources": ["ANSSI - État de la menace rançongiciel"]
+    },
+    {
+      "id": "sec-4-05", "subdomain": "Pentesting", "level": 4, "type": "reasoning", "format": "rubric",
+      "prompt": "Dans un laboratoire autorisé, tu obtiens un accès en tant qu'utilisateur www-data sur un serveur Linux. Décris ta démarche méthodique d'énumération pour l'élévation de privilèges.",
+      "rubric": [
+        {"label": "Contexte : id, version noyau/OS, utilisateurs", "weight": 1, "any": ["\\bid\\b", "uname", "os-release", "whoami", "/etc/passwd"]},
+        {"label": "Droits sudo (sudo -l)", "weight": 2, "any": ["sudo -l"]},
+        {"label": "Binaires SUID/SGID et capabilities", "weight": 2, "any": ["suid", "-perm -4000", "getcap", "capabilit"]},
+        {"label": "Tâches planifiées et scripts modifiables", "weight": 2, "any": ["cron", "timer", "modifiable", "writable", "ecriture"]},
+        {"label": "Fichiers de configuration avec identifiants (config web, .env, historiques)", "weight": 2, "any": ["identifiant", "mot de passe", "credential", "\\.env", "config", "history", "wp-config"]},
+        {"label": "Services internes en écoute locale", "weight": 1, "any": ["ss -", "netstat", "127\\.0\\.0\\.1", "service interne", "port local"]},
+        {"label": "Documentation des constats pour le rapport", "weight": 1, "any": ["document", "rapport", "noter", "preuve"]}
+      ],
+      "min_words": 40,
+      "expected": "id, uname -a, cat /etc/os-release ; sudo -l ; find / -perm -4000 -type f 2>/dev/null ; getcap -r / 2>/dev/null ; tâches cron et timers, scripts appelés modifiables ; fichiers de configuration de l'application (identifiants réutilisés), historiques ; services locaux (ss -ltnp) ; versions vulnérables ; noter chaque constat avec preuve et recommandation pour le rapport.",
+      "explanation": "L'élévation de privilèges exploite surtout des erreurs de configuration plutôt que des failles du noyau. Une méthode systématique évite de passer à côté de l'évidence. Chaque constat est aussi une recommandation défensive pour le client.",
+      "example": "Un script /opt/backup.sh exécuté par root via cron est modifiable par www-data : c'est le chemin vers root.",
+      "command": "sudo -l\nfind / -perm -4000 -type f 2>/dev/null\ngetcap -r / 2>/dev/null\nls -la /etc/cron* ; systemctl list-timers\nss -ltnp",
+      "pitfall": "Lancer des exploits noyau instables en premier : risque de faire planter le système du client.",
+      "followup": "Quelles recommandations défensives découlent de chaque point de cette énumération ?",
+      "time": 360,
+      "skills": ["Pentesting", "Escalade de privilèges"], "sources": ["https://gtfobins.github.io/", "MITRE ATT&CK TA0004"]
+    },
+    {
+      "id": "sec-4-06", "subdomain": "Cryptographie", "level": 4, "type": "error_identification", "format": "multiple",
+      "prompt": "Un développeur te présente sa gestion des mots de passe utilisateurs. Quelles pratiques sont incorrectes ?",
+      "context": "def store_password(pwd):\n    key = b'MaCleSecrete2024'\n    return AES_encrypt(key, pwd)        # stocké en base\n\ndef reset_token(user_id):\n    return md5(str(user_id) + str(time.time()))",
+      "choices": [
+        {"text": "Chiffrer (réversible) les mots de passe au lieu de les hacher avec un algorithme lent et salé", "correct": true, "why": "Si la clé fuit, tous les mots de passe sont révélés."},
+        {"text": "Clé de chiffrement codée en dur dans le code source", "correct": true, "why": "Elle finit dans Git, les sauvegardes, les journaux."},
+        {"text": "Jeton de réinitialisation prédictible (identifiant + horodatage + MD5)", "correct": true, "why": "Un attaquant peut le recalculer."},
+        {"text": "Utiliser une fonction pour stocker le mot de passe", "why": "Encapsuler la logique est une bonne pratique."}
+      ],
+      "expected": "Les trois premières : chiffrement réversible, clé en dur, jeton prédictible.",
+      "explanation": "Correct : Argon2id/bcrypt/scrypt avec sel unique (ex. bibliothèque argon2-cffi) ; secrets dans un coffre ou des variables d'environnement protégées ; jetons générés par un générateur cryptographique (secrets.token_urlsafe(32)), à usage unique et à durée limitée, stockés hachés.",
+      "example": "from argon2 import PasswordHasher; PasswordHasher().hash(pwd)\nsecrets.token_urlsafe(32)",
+      "command": "python3 -c \"import secrets; print(secrets.token_urlsafe(32))\"",
+      "pitfall": "Utiliser random au lieu de secrets pour générer des jetons de sécurité.",
+      "followup": "Pourquoi stocker aussi le jeton de réinitialisation sous forme hachée ?",
+      "skills": ["Cryptographie", "Développement sécurisé"], "sources": ["OWASP Password Storage Cheat Sheet", "https://docs.python.org/3/library/secrets.html"]
+    },
+    {
+      "id": "sec-5-01", "subdomain": "Pentesting", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Dans un environnement de laboratoire, analyse cette chaîne d'exploitation : XSS stocké dans un ticket de support → vol du cookie de session d'un agent → accès au panneau d'administration → téléversement d'un fichier .php → exécution de commandes. Pour chaque maillon, propose la contre-mesure qui l'aurait cassé.",
+      "rubric": [
+        {"label": "XSS : encodage de sortie, CSP", "weight": 2, "any": ["encodage", "echappement", "htmlspecialchars", "csp", "content-security-policy", "sanitiz"]},
+        {"label": "Vol de cookie : HttpOnly, Secure, SameSite, liaison de session", "weight": 2, "any": ["httponly", "samesite", "secure", "cookie"]},
+        {"label": "Accès admin : MFA, restriction réseau, ré-authentification", "weight": 2, "any": ["mfa", "restriction", "ip autorise", "vpn", "re-?authentif", "reseau d'administration"]},
+        {"label": "Téléversement : liste blanche, contrôle du contenu, stockage hors webroot, pas d'exécution", "weight": 2, "any": ["liste blanche", "extension", "hors.*racine", "webroot", "non executable", "type mime", "renomm"]},
+        {"label": "Exécution : moindre privilège, durcissement PHP (disable_functions), détection", "weight": 1, "any": ["moindre privilege", "disable_functions", "www-data", "detection", "edr", "waf"]},
+        {"label": "Défense en profondeur : chaque couche suffit à casser la chaîne", "weight": 1, "any": ["defense en profondeur", "plusieurs couches", "chaque maillon", "un seul suffit"]}
+      ],
+      "min_words": 60,
+      "expected": "XSS → encodage contextuel + CSP stricte ; vol de cookie → HttpOnly + Secure + SameSite, sessions courtes ; panneau admin → MFA, accès restreint (VPN/IP), ré-authentification pour les actions sensibles ; téléversement → liste blanche d'extensions et vérification du contenu, renommage aléatoire, stockage hors de la racine web ou dans un répertoire où PHP n'est pas exécuté ; exécution → service sous un compte non privilégié, disable_functions, supervision/EDR. Chaque maillon cassé arrête l'attaque : c'est la défense en profondeur.",
+      "explanation": "Les compromissions réelles enchaînent rarement une faille unique « critique » : ce sont des chaînes de faiblesses moyennes. Analyser les chaînes permet de prioriser les mesures qui cassent le plus de chemins d'attaque.",
+      "example": "Avec HttpOnly, le XSS ne peut pas lire document.cookie : la chaîne s'arrête au deuxième maillon (même si le XSS reste à corriger).",
+      "command": "Set-Cookie: sid=…; Secure; HttpOnly; SameSite=Strict\n# nginx : location ^~ /uploads/ { location ~ \\.php$ { deny all; } }",
+      "pitfall": "Corriger uniquement le XSS en considérant le reste comme non concerné.",
+      "followup": "Avec HttpOnly, un XSS peut-il encore réaliser des actions au nom de l'agent ? Comment ?",
+      "time": 480,
+      "skills": ["Chaîne d'attaque", "Sécurité web", "Défense en profondeur"], "sources": ["OWASP File Upload Cheat Sheet", "OWASP Session Management Cheat Sheet"]
+    },
+    {
+      "id": "sec-5-02", "subdomain": "Défense en profondeur", "level": 5, "type": "case_study", "format": "rubric",
+      "prompt": "Conçois une stratégie de défense en profondeur contre les rançongiciels pour une entreprise de 500 postes Windows et 40 serveurs Linux.",
+      "rubric": [
+        {"label": "Prévention de l'entrée : MFA, patching, exposition, filtrage messagerie", "weight": 2, "any": ["mfa", "patch", "mise a jour", "messagerie", "exposition", "rdp"]},
+        {"label": "Limiter la propagation : segmentation, tiering AD, comptes admin séparés, LAPS", "weight": 3, "any": ["segment", "tiering", "tier", "laps", "comptes? d'administration separes", "mouvement lateral"]},
+        {"label": "Détection : EDR, SIEM/SOC, alertes sur comportements", "weight": 2, "any": ["edr", "siem", "soc", "detection"]},
+        {"label": "Sauvegardes hors ligne/immuables et testées", "weight": 3, "any": ["sauvegarde", "backup", "immuable", "hors ligne"]},
+        {"label": "Plan de réponse et de reprise (exercices, communication de crise)", "weight": 2, "any": ["plan de reponse", "pra", "pca", "exercice", "crise", "reprise"]},
+        {"label": "Sensibilisation des utilisateurs", "weight": 1, "any": ["sensibilis", "formation", "phishing"]}
+      ],
+      "min_words": 60,
+      "expected": "Couches : (1) entrée : MFA partout (messagerie, VPN, admin), gestion des correctifs, réduction de l'exposition, filtrage messagerie/macro ; (2) propagation : segmentation réseau, modèle de tiering Active Directory, comptes d'administration dédiés, LAPS, restriction SMB/RDP entre postes ; (3) détection : EDR sur tous les postes et serveurs, SIEM avec règles de mouvement latéral et de chiffrement massif, SOC ; (4) résilience : sauvegardes 3-2-1 avec copie immuable, restaurations testées ; (5) préparation : plan de réponse, exercices de crise, contacts (CERT, assurance) ; (6) sensibilisation.",
+      "explanation": "Aucune mesure n'est infaillible. La défense en profondeur superpose des couches indépendantes pour que l'échec de l'une soit rattrapé par une autre, et elle intègre la capacité de reprise, car il faut envisager que l'attaque réussisse.",
+      "example": "Un attaquant entre par phishing, mais le tiering empêche l'usage des identifiants admin domaine sur les postes : la propagation est bloquée.",
+      "command": "# Contrôles : PingCastle / BloodHound (en défense) pour mesurer les chemins d'attaque AD",
+      "pitfall": "Investir uniquement dans la prévention et négliger sauvegardes et préparation à la crise.",
+      "followup": "Comment mesurer l'efficacité de cette stratégie (indicateurs, exercices purple team) ?",
+      "time": 480,
+      "skills": ["Défense en profondeur", "Architecture de sécurité"], "sources": ["ANSSI - Attaques par rançongiciels, tous concernés", "CIS Controls v8"]
+    },
+    {
+      "id": "sec-5-03", "subdomain": "Digital Forensics", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Tu dois réaliser l'acquisition forensique d'un serveur Linux compromis encore allumé. Décris l'ordre des opérations et les précautions pour que les preuves restent exploitables.",
+      "rubric": [
+        {"label": "Ordre de volatilité : mémoire d'abord, puis disque", "weight": 3, "any": ["volatilit", "memoire d'abord", "ram en premier", "avant le disque", "ordre"]},
+        {"label": "Outils de confiance (pas les binaires du système compromis)", "weight": 2, "any": ["binaires de confiance", "outils? de confiance", "statique", "cle usb", "ne pas faire confiance"]},
+        {"label": "Acquisition mémoire (LiME/AVML) puis état réseau/processus", "weight": 2, "any": ["lime", "avml", "dump memoire", "acquisition memoire", "ss -", "ps "]},
+        {"label": "Image disque bit à bit + empreintes (hash)", "weight": 2, "any": ["dd", "dc3dd", "ewf", "image", "bit a bit", "sha256", "hash"]},
+        {"label": "Chaîne de traçabilité (horodatage, qui/quoi/quand)", "weight": 2, "any": ["chaine de", "tracabilite", "custody", "horodat", "journal des actions"]},
+        {"label": "Travailler sur des copies, jamais sur l'original", "weight": 1, "any": ["copie", "lecture seule", "write blocker", "original"]}
+      ],
+      "min_words": 50,
+      "expected": "Respecter l'ordre de volatilité (RFC 3227) : mémoire vive (AVML/LiME depuis un support de confiance) → état réseau, processus, utilisateurs connectés → disque (image bit à bit avec dc3dd/ewfacquire, de préférence après extinction contrôlée ou snapshot de VM). Utiliser des outils de confiance (les binaires du système peuvent être altérés par un rootkit). Calculer des empreintes SHA-256, documenter chaque action horodatée (chaîne de traçabilité), écrire vers un support externe, analyser uniquement des copies.",
+      "explanation": "Les preuves doivent être fiables et défendables (éventuellement en justice). Chaque action modifie le système : on minimise l'empreinte, on documente, et l'on prouve l'intégrité par des hachages.",
+      "example": "Snapshot de la VM incluant la mémoire (VMware .vmem) : acquisition rapide et peu intrusive.",
+      "command": "sudo ./avml /mnt/usb/mem.lime\nsudo dc3dd if=/dev/sda of=/mnt/usb/sda.img hash=sha256 log=/mnt/usb/sda.log\nsha256sum /mnt/usb/*",
+      "pitfall": "Lancer un antivirus ou « faire le ménage » avant l'acquisition : les preuves sont modifiées.",
+      "followup": "Quelles informations trouverais-tu en mémoire que le disque ne contient pas ?",
+      "time": 420,
+      "skills": ["Forensique", "Réponse à incident"], "sources": ["RFC 3227", "https://github.com/microsoft/avml"]
+    },
+    {
+      "id": "sec-5-04", "subdomain": "SIEM et SOC", "level": 5, "type": "reasoning", "format": "rubric",
+      "prompt": "Ton SOC reçoit 4 000 alertes par jour et les analystes en traitent 300. Les vraies attaques passent inaperçues. Comment rétablis-tu une détection efficace ?",
+      "rubric": [
+        {"label": "Mesurer : taux de faux positifs par règle, volumétrie", "weight": 2, "any": ["mesur", "faux positif", "par regle", "statistique", "volumetr"]},
+        {"label": "Ajuster/supprimer les règles bruyantes (tuning, exclusions justifiées)", "weight": 3, "any": ["tuning", "ajust", "supprim", "desactiv", "exclusion", "affiner"]},
+        {"label": "Prioriser selon le risque (criticité des actifs, scénarios de menace, ATT&CK)", "weight": 2, "any": ["priorit", "criticite", "risque", "att&ck", "attack", "scenario"]},
+        {"label": "Corrélation / enrichissement / agrégation d'alertes", "weight": 2, "any": ["correl", "enrichi", "agreg", "contexte"]},
+        {"label": "Automatisation (SOAR, playbooks)", "weight": 1, "any": ["soar", "automatis", "playbook"]},
+        {"label": "Boucle d'amélioration continue (retours des analystes, tests de détection)", "weight": 1, "any": ["amelioration continue", "retour", "purple", "test de detection", "revue"]}
+      ],
+      "min_words": 50,
+      "expected": "Mesurer le bruit par règle et supprimer/ajuster les règles à faible valeur ; aligner la détection sur les scénarios de menace prioritaires (MITRE ATT&CK) et la criticité des actifs ; enrichir et corréler pour produire moins d'alertes mais plus riches (incidents regroupés) ; automatiser le tri répétitif (SOAR) ; instaurer une boucle d'amélioration : retour des analystes, tests de détection (purple team, Atomic Red Team), indicateurs (MTTD, MTTR, taux de vrais positifs).",
+      "explanation": "La fatigue d'alerte est une cause majeure de détection manquée. Une alerte doit être exploitable : si elle n'entraîne jamais d'action, elle doit être modifiée ou supprimée.",
+      "example": "Une règle « connexion hors horaires » générait 1 200 alertes/jour à cause des comptes de service : exclusion documentée + règle dédiée aux comptes de service.",
+      "command": "# Indicateurs : MTTD, MTTR, % vrais positifs par règle, couverture ATT&CK",
+      "pitfall": "Recruter plus d'analystes sans traiter la qualité des règles.",
+      "followup": "Qu'est-ce qu'Atomic Red Team et comment l'utiliser pour valider une règle ?",
+      "time": 420,
+      "skills": ["SOC", "Détection", "Amélioration continue"], "sources": ["https://attack.mitre.org/", "https://github.com/redcanaryco/atomic-red-team"]
+    },
+    {
+      "id": "sec-6-01", "subdomain": "Incident Response", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu es analyste SOC. Tu détectes plusieurs connexions inhabituelles sur un serveur Linux de production : des sessions SSH réussies à 3 h du matin depuis une IP étrangère sur le compte « deploy ». Explique comment tu procèdes à l'investigation.",
+      "rubric": [
+        {"label": "Confirmer et qualifier (journaux auth, IP, méthode : clé ou mot de passe)", "weight": 2, "any": ["accepted", "auth\\.log", "journalctl", "publickey", "password", "qualif"]},
+        {"label": "Contenir sans détruire les preuves (bloquer l'IP, désactiver/clé du compte, isoler si nécessaire)", "weight": 3, "any": ["bloquer", "isoler", "desactiver", "revoquer", "contenir", "containment", "verrouiller"]},
+        {"label": "Reconstituer l'activité : last/wtmp, historique, auditd, processus, fichiers modifiés", "weight": 3, "any": ["last", "wtmp", "history", "auditd", "ausearch", "fichiers modifies", "find .*-mtime", "chronologie", "timeline"]},
+        {"label": "Persistance : authorized_keys, cron, systemd, nouveaux comptes, binaires", "weight": 2, "any": ["authorized_keys", "cron", "systemd", "nouveau compte", "persistance", "backdoor"]},
+        {"label": "Origine de la compromission du compte (clé volée, CI/CD, mot de passe)", "weight": 2, "any": ["origine", "vecteur", "cle volee", "ci/cd", "fuite", "comment"]},
+        {"label": "Étendue : autres serveurs/comptes, mouvements latéraux, exfiltration", "weight": 2, "any": ["autres serveurs", "lateral", "etendue", "exfiltr", "perimetre"]},
+        {"label": "Escalade, communication, rapport et leçons apprises", "weight": 1, "any": ["escalad", "rapport", "communi", "lecons", "retex", "post-mortem"]}
+      ],
+      "penalties": [{"pattern": "reinstall\\w* (immediatement|tout de suite)|eteindre (immediatement|tout de suite)", "malus": 0.15, "hint": "Réinstaller ou éteindre immédiatement détruit les preuves."}],
+      "min_words": 90,
+      "expected": "1) Confirmer : journalctl -u ssh / auth.log (Accepted publickey|password for deploy from IP), last -i, géolocalisation/réputation de l'IP, horaires habituels. 2) Contenir de façon proportionnée : bloquer l'IP, révoquer la clé/désactiver deploy, préserver la mémoire et les journaux (copie hors serveur) avant toute modification, isoler si activité malveillante en cours. 3) Reconstituer la chronologie : commandes (~/.bash_history, auditd/ausearch), processus et connexions (ps, ss), fichiers modifiés (find / -newermt), sudo utilisé. 4) Chercher la persistance : authorized_keys, cron, unités systemd, comptes créés, binaires SUID. 5) Déterminer l'origine : clé deploy stockée dans un dépôt/CI, poste de développeur compromis, mot de passe faible. 6) Évaluer l'étendue : même clé sur d'autres serveurs, connexions sortantes de ce serveur, exfiltration. 7) Escalader selon la procédure, éradiquer (rotation de toutes les clés, reconstruction si besoin), rapport et leçons apprises (MFA/bastion, clés à durée limitée, restriction source).",
+      "explanation": "L'investigation suit le cycle NIST : détection/analyse → confinement → éradication → rétablissement → retour d'expérience. Un compte de déploiement utilisé hors contexte indique souvent un secret fuité dans la chaîne CI/CD : il faut trouver la source, sinon l'attaquant reviendra.",
+      "example": "La clé privée deploy était présente dans un dépôt Git public d'un prestataire depuis deux semaines.",
+      "command": "journalctl -u ssh --since '-2 days' | grep -E 'Accepted|deploy'\nlast -i deploy\nsudo ausearch -ua deploy --start yesterday -i\nsudo find / -xdev -newermt '2026-03-12 02:50' -type f 2>/dev/null | head -100\nsudo cat ~deploy/.ssh/authorized_keys\nsudo ss -tnp",
+      "pitfall": "Se contenter de changer la clé sans chercher comment elle a fuité ni ce qui a été fait pendant les sessions.",
+      "followup": "Comment limiter à l'avenir l'usage d'une clé de déploiement (from=, command=, certificats SSH à durée courte) ?",
+      "time": 900,
+      "skills": ["Réponse à incident", "Forensique Linux", "SOC"], "sources": ["NIST SP 800-61r2", "man 8 ausearch"]
+    },
+    {
+      "id": "sec-6-02", "subdomain": "Pentesting", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Tu termines un test d'intrusion autorisé : 2 vulnérabilités critiques, 5 moyennes, 12 faibles. Le client a deux publics : la direction et l'équipe technique. Comment structures-tu le rapport et la restitution ?",
+      "rubric": [
+        {"label": "Synthèse managériale : risques métier, sans jargon", "weight": 3, "any": ["synthese", "direction", "executive", "manageri", "risque metier", "sans jargon"]},
+        {"label": "Périmètre, méthodologie, dates et limites", "weight": 2, "any": ["perimetre", "methodologie", "limite", "dates", "scope"]},
+        {"label": "Détail technique reproductible (preuves, étapes)", "weight": 2, "any": ["reproduct", "preuve", "capture", "etapes", "poc"]},
+        {"label": "Évaluation de la criticité (CVSS + contexte)", "weight": 1, "any": ["cvss", "criticite", "severite", "contexte"]},
+        {"label": "Recommandations priorisées et actionnables", "weight": 2, "any": ["recommandation", "plan d'action", "priorit", "correctif"]},
+        {"label": "Confidentialité du rapport et contre-test", "weight": 1, "any": ["confidenti", "chiffr", "contre-test", "retest", "contre-audit"]}
+      ],
+      "min_words": 60,
+      "expected": "Rapport : 1) synthèse managériale (niveau de risque global, impacts métier concrets, 3 priorités, sans jargon) ; 2) périmètre, méthodologie, dates, limites ; 3) tableau des vulnérabilités avec criticité (CVSS ajustée au contexte) ; 4) fiches techniques : description, preuves, étapes de reproduction, impact, recommandation précise ; 5) plan d'action priorisé (immédiat / court / moyen terme). Restitution orale séparée pour la direction et l'équipe technique, transmission chiffrée du rapport, proposition de contre-test après correction.",
+      "explanation": "Le rapport est le livrable : une vulnérabilité mal expliquée ne sera pas corrigée. La direction décide des moyens (elle a besoin d'impacts et de priorités) ; les techniciens corrigent (ils ont besoin de détails reproductibles).",
+      "example": "« Un attaquant sur Internet peut lire les données de tous les clients sans authentification » parle davantage à la direction que « IDOR CVSS 7.5 ».",
+      "command": "# Calculateur CVSS : https://www.first.org/cvss/calculator/4.0",
+      "pitfall": "Livrer la sortie brute d'un scanner comme rapport.",
+      "followup": "Comment présenter une vulnérabilité faible qui, combinée à une autre, devient critique ?",
+      "time": 900,
+      "skills": ["Rapport", "Communication", "Pentesting"], "sources": ["PTES Reporting", "https://www.first.org/cvss/"]
+    },
+    {
+      "id": "sec-6-03", "subdomain": "Incident Response", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — Lundi 7 h : les serveurs de fichiers sont chiffrés, une note de rançon apparaît. Tu es responsable de la réponse technique. Décris tes 24 premières heures.",
+      "rubric": [
+        {"label": "Activer la cellule de crise et la chaîne de décision", "weight": 2, "any": ["cellule de crise", "crise", "direction", "decision", "dirigeant"]},
+        {"label": "Contenir : isoler le réseau / segments, couper les accès externes, préserver", "weight": 3, "any": ["isoler", "couper", "deconnect", "contenir", "segment"]},
+        {"label": "Préserver les preuves (ne pas éteindre/réinstaller sans réfléchir, journaux)", "weight": 2, "any": ["preuve", "preserv", "journaux", "memoire", "ne pas eteindre"]},
+        {"label": "Protéger et vérifier les sauvegardes", "weight": 2, "any": ["sauvegarde", "backup"]},
+        {"label": "Notifications : CERT/ANSSI, CNIL (72 h si données personnelles), assurance, plainte", "weight": 2, "any": ["cnil", "anssi", "cert", "cybermalveillance", "assurance", "plainte", "notification"]},
+        {"label": "Identifier le vecteur et l'étendue avant restauration", "weight": 2, "any": ["vecteur", "patient zero", "etendue", "point d'entree"]},
+        {"label": "Ne pas payer la rançon / décision encadrée", "weight": 1, "any": ["ne pas payer", "rancon", "paiement"]},
+        {"label": "Communication interne/externe maîtrisée", "weight": 1, "any": ["communi"]}
+      ],
+      "min_words": 90,
+      "expected": "H0 : alerter et activer la cellule de crise (direction, juridique, communication) ; contenir : isoler les segments touchés, couper Internet/VPN si nécessaire, désactiver les comptes compromis ; préserver : ne pas réinstaller, collecter journaux et mémoire des machines clés, photographier la note. Protéger immédiatement les sauvegardes (les déconnecter, vérifier leur intégrité). H1–H4 : prévenir l'assurance cyber, le CERT/prestataire PRIS, déposer plainte, signaler (ANSSI pour les entités concernées ; CNIL sous 72 h si données personnelles exposées). H4–H24 : identifier le vecteur initial et l'étendue (comptes, outils de l'attaquant, persistance), éradiquer avant de restaurer, prioriser la reprise des activités vitales à partir de sauvegardes saines, réinitialiser les identifiants (dont krbtgt deux fois). Ne pas payer la rançon (recommandation officielle). Communication interne/externe coordonnée. Journal de crise horodaté.",
+      "explanation": "Une crise rançongiciel est autant organisationnelle que technique. Restaurer avant d'avoir éradiqué l'attaquant mène souvent à un second chiffrement. Les obligations légales et assurantielles ont des délais stricts.",
+      "example": "Une entreprise restaure ses serveurs dès le premier jour sans changer les mots de passe AD : l'attaquant, toujours présent, chiffre à nouveau 48 h plus tard.",
+      "command": "# Ressources : cybermalveillance.gouv.fr, CERT-FR, prestataires PRIS qualifiés par l'ANSSI",
+      "pitfall": "Restaurer immédiatement sans identifier le vecteur ni éradiquer la présence de l'attaquant.",
+      "followup": "Pourquoi faut-il réinitialiser deux fois le compte krbtgt après une compromission d'Active Directory ?",
+      "time": 900,
+      "skills": ["Gestion de crise", "Réponse à incident"], "sources": ["ANSSI - Attaques par rançongiciels, tous concernés", "RGPD art. 33"]
+    },
+    {
+      "id": "sec-6-04", "subdomain": "Sécurité des API", "level": 6, "type": "simulation", "format": "rubric",
+      "prompt": "MISSION — L'entreprise ouvre une API publique pour ses partenaires (commandes, factures). Tu dois définir les exigences de sécurité avant la mise en production. Présente-les.",
+      "rubric": [
+        {"label": "Authentification forte des partenaires (OAuth2 client credentials, mTLS)", "weight": 2, "any": ["oauth", "mtls", "client credentials", "jeton", "token", "certificat client"]},
+        {"label": "Autorisation par objet et par fonction (BOLA/BFLA), scopes", "weight": 3, "any": ["bola", "idor", "autorisation", "scope", "par objet", "bfla", "proprietaire"]},
+        {"label": "Validation des entrées et schéma (OpenAPI), limitation des données renvoyées", "weight": 2, "any": ["validation", "schema", "openapi", "exposition excessive", "donnees renvoyees", "mass assignment"]},
+        {"label": "Limitation de débit / quotas", "weight": 2, "any": ["rate limit", "limitation de debit", "quota", "throttl"]},
+        {"label": "Journalisation, supervision et détection d'abus", "weight": 1, "any": ["journalis", "log", "supervision", "detection", "monitoring"]},
+        {"label": "Tests de sécurité avant prod (revue, pentest API), inventaire des versions", "weight": 1, "any": ["test", "pentest", "audit", "revue", "inventaire", "version"]},
+        {"label": "TLS, gestion des secrets et rotation", "weight": 1, "any": ["tls", "https", "secret", "rotation"]}
+      ],
+      "min_words": 70,
+      "expected": "Authentification : OAuth 2.0 client credentials (ou mTLS) avec secrets stockés de façon sûre et rotation ; autorisation systématique au niveau de chaque objet (le partenaire ne voit que ses commandes) et de chaque fonction (scopes) ; validation stricte des entrées via le schéma OpenAPI, réponses limitées aux champs nécessaires, protection contre le mass assignment ; rate limiting et quotas par partenaire ; TLS 1.2+ ; journalisation des accès et détection d'abus ; inventaire et dépréciation des anciennes versions ; tests (revue de code, tests d'autorisation automatisés, pentest API) avant ouverture ; procédure de révocation d'un partenaire.",
+      "explanation": "L'OWASP API Security Top 10 montre que les risques principaux des API sont des défauts d'autorisation et de conception, pas des failles cryptographiques. Les exigences doivent être définies avant le développement et vérifiées par des tests automatisés.",
+      "example": "Test automatisé : le partenaire A demande /orders/{id} d'une commande du partenaire B → doit recevoir 404/403.",
+      "command": "# Passerelle d'API : authentification, quotas, journalisation centralisés\n# Tests : schemathesis --checks all openapi.yaml",
+      "pitfall": "Se reposer sur la passerelle d'API pour l'autorisation par objet, qui ne peut être vérifiée que par la logique métier.",
+      "followup": "Comment révoquer en urgence l'accès d'un partenaire compromis sans impacter les autres ?",
+      "time": 900,
+      "skills": ["Sécurité des API", "Exigences de sécurité"], "sources": ["https://owasp.org/API-Security/editions/2023/en/0x11-t10/"]
+    }
+  ]
+}
