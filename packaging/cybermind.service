@@ -1,0 +1,24 @@
+# Service utilisateur CyberMind (systemd --user) — aucun privilège root.
+# Installé par scripts/install.sh dans ~/.config/systemd/user/cybermind.service
+[Unit]
+Description=CyberMind — Your Personal IT Trainer
+Documentation=file://%h/.local/share/cybermind/app/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/cybermind --background
+Restart=on-failure
+RestartSec=10
+# Code 75 = redémarrage demandé par l'application (après restauration d'une sauvegarde)
+RestartForceExitStatus=75
+# Durcissement compatible avec une application graphique
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

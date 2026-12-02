@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=CyberMind
+GenericName=Entraîneur informatique personnel
+Comment=Your Personal IT Trainer — Linux, réseaux, cybersécurité, DevOps, OT/ICS
+Exec=@BIN@
+Icon=cybermind
+Terminal=false
+Categories=Education;ComputerScience;Network;Security;
+Keywords=linux;réseau;cybersécurité;pentest;devops;scada;formation;quiz;
+StartupNotify=true
+StartupWMClass=cybermind
+SingleMainWindow=true

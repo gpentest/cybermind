@@ -99,14 +99,14 @@ la manière dont l'application est installée.
 | 1 | Analyse, architecture | ce document |
 | 2 | Squelette, pyproject, config, logs | `python -m cybermind --version` |
 | 3 | Base de données, migrations | tests `test_database.py` |
-| 4 | Banque de questions + validation + import | tests `test_questions.py` |
+| 4 | Banque de questions + validation + import | tests `test_bank_quality.py`, `test_database.py` |
 | 5 | Moteur pédagogique (SRS, évaluation) | tests `test_srs.py`, `test_evaluation.py` |
 | 6 | Niveaux et progression | tests `test_levels.py` |
 | 7 | Interface graphique | captures offscreen, `test_ui_smoke.py` |
 | 8 | Système quotidien 10 questions | tests `test_quota.py` |
 | 9 | Intégration Ubuntu | tests `test_session_monitor.py`, service systemd |
 | 10 | CyberMind Lab | tests `test_labs.py` |
-| 11 | Statistiques et historique | tests `test_stats.py` |
+| 11 | Statistiques et historique | tests `test_learning_service.py` (statistiques, historique) |
 | 12 | Sécurité et tests | suite complète |
 | 13 | Installation / désinstallation | `install.sh`, `uninstall.sh`, `test_scripts.py` |
 | 14 | Documentation finale | `docs/` |

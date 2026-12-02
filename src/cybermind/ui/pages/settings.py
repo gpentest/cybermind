@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, Signal
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
                                QLineEdit, QListWidget, QMessageBox, QPushButton, QSpinBox)
 
 from cybermind.core.catalog import DOMAINS, LEVELS
@@ -20,6 +19,7 @@ log = logging.getLogger(__name__)
 
 class SettingsPage(Page):
     settings_changed = Signal()
+    restart_requested = Signal()
 
     def __init__(self, ctx) -> None:
         super().__init__("Paramètres", "Tout reste local sur ton ordinateur. Aucune donnée n'est transmise.")
@@ -232,9 +232,8 @@ class SettingsPage(Page):
             log.exception("Restauration échouée")
             QMessageBox.critical(self, "Restauration", f"Restauration impossible : {exc}")
             return
-        QProcess.startDetached(sys.executable, ["-m", "cybermind"])
-        QApplication.instance().setProperty("cm_force_quit", True)
-        QApplication.quit()
+        QMessageBox.information(self, "Restauration", "Sauvegarde restaurée. CyberMind va redémarrer.")
+        self.restart_requested.emit()
 
     # ------------------------------------------------------------------ import
     def _import(self) -> None:

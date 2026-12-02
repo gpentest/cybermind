@@ -117,7 +117,8 @@ def upsert_questions(s: Session, questions: Iterable[dict], origin: str = "built
             continue
         sub = _subcategory(s, cache, q["domain"], q["subdomain"])
         if row is None:
-            row = Question(id=q["id"], origin=q_origin, status="active", validated=q_origin != "ai")
+            row = Question(id=q["id"], origin=q_origin, status="draft" if q_origin == "ai" else "active",
+                           validated=q_origin != "ai")
             s.add(row)
             _apply(s, row, q, sub)
             existing[q["id"]] = row
