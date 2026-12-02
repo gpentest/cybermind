@@ -237,7 +237,6 @@ def run_gui(background: bool = False) -> int:
                                                 "Consulte le journal ~/.local/state/cybermind/cybermind.log")
         return 2
     app.setStyleSheet(stylesheet(ctx.settings.get("theme")))
-    log.info("Banque de questions : %s", ctx.bank_report.summary())
     cm = CyberMindApp(app, ctx, background)
     if splash:
         QTimer.singleShot(900, lambda: splash.finish(cm.window))
