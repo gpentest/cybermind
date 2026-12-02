@@ -20,6 +20,32 @@ PLACEHOLDERS = {
 }
 
 
+class ChoiceRow(QWidget):
+    """Bouton + libellé qui passe à la ligne (QRadioButton ne sait pas renvoyer le texte à la ligne)."""
+
+    def __init__(self, button, text: str) -> None:
+        super().__init__()
+        self.button = button
+        self.setObjectName("ChoiceRow")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(6)
+        lay.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+        self.text = QLabel(text)
+        self.text.setWordWrap(True)
+        self.text.setTextFormat(Qt.TextFormat.PlainText)
+        lay.addWidget(self.text, 1)
+
+    def mousePressEvent(self, event) -> None:
+        if self.button.isEnabled():
+            if isinstance(self.button, QRadioButton):
+                self.button.setChecked(True)
+            else:
+                self.button.toggle()
+        super().mousePressEvent(event)
+
+
 class AnswerInput(QWidget):
     """Widget de saisie. Les choix des QCM sont **mélangés** à l'affichage ; ``response()``
     renvoie toujours les indices d'origine attendus par le moteur de correction."""
@@ -43,12 +69,11 @@ class AnswerInput(QWidget):
             group = QButtonGroup(self)
             group.setExclusive(fmt == "single")
             for pos, idx in enumerate(self.order):
-                text = f"{chr(65 + pos)}.  {self.choices[idx]['text']}"
-                btn: QRadioButton | QCheckBox = QRadioButton(text) if fmt == "single" else QCheckBox(text)
+                btn: QRadioButton | QCheckBox = QRadioButton() if fmt == "single" else QCheckBox()
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn.toggled.connect(lambda _=False: self.changed.emit())
                 group.addButton(btn, pos)
-                lay.addWidget(btn)
+                lay.addWidget(ChoiceRow(btn, f"{chr(65 + pos)}.  {self.choices[idx]['text']}"))
                 self.buttons.append(btn)
             if fmt == "multiple":
                 lay.addWidget(label("Plusieurs réponses possibles.", "Muted"))

@@ -86,10 +86,15 @@ QPlainTextEdit#Terminal, QLineEdit#TerminalInput {{ font-family: {MONO_FONT}; ba
 QPlainTextEdit#Code, QLabel#Code {{ font-family: {MONO_FONT}; background: #04060B; color: #C8F7FF;
     border: 1px solid {p.border}; border-radius: 10px; padding: 10px; }}
 
-QRadioButton, QCheckBox {{ spacing: 10px; padding: 8px 10px; border-radius: 10px; }}
+QRadioButton, QCheckBox {{ spacing: 10px; padding: 4px; border-radius: 10px; }}
 QRadioButton:hover, QCheckBox:hover {{ background: {p.surface_alt}; }}
 QRadioButton::indicator, QCheckBox::indicator {{ width: 18px; height: 18px; }}
+QWidget#ChoiceRow {{ border-radius: 10px; }}
+QWidget#ChoiceRow:hover {{ background: {p.surface_alt}; }}
 QRadioButton::indicator {{ border-radius: 9px; border: 2px solid {p.muted}; }}
+QRadioButton::indicator:disabled, QCheckBox::indicator:disabled {{ border-color: {p.border}; }}
+QRadioButton::indicator:checked:disabled {{ border: 5px solid {p.muted}; background: {p.background}; }}
+QCheckBox::indicator:checked:disabled {{ background: {p.muted}; border-color: {p.muted}; }}
 QRadioButton::indicator:checked {{ border: 5px solid {p.accent}; background: {p.background}; }}
 QCheckBox::indicator {{ border-radius: 5px; border: 2px solid {p.muted}; }}
 QCheckBox::indicator:checked {{ background: {p.accent}; border-color: {p.accent}; }}

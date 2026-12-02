@@ -63,6 +63,7 @@ class DashboardPage(Page):
         self.domains_grid.setHorizontalSpacing(14)
         self.domains_grid.setVerticalSpacing(10)
         self.domains_card.body.addLayout(self.domains_grid)
+        self.domains_card.body.addStretch(1)
         mid.addWidget(self.domains_card, 3)
         side = QVBoxLayout()
         self.focus_card = Card("Points forts / à travailler")

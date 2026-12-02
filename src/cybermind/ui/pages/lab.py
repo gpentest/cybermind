@@ -85,8 +85,9 @@ class LabPage(Page):
 
         split = QSplitter(Qt.Orientation.Horizontal)
         self.listw = QListWidget()
-        self.listw.setMinimumWidth(260)
-        self.listw.setMaximumWidth(340)
+        self.listw.setMinimumWidth(300)
+        self.listw.setMaximumWidth(360)
+        self.listw.setWordWrap(True)
         self.listw.currentItemChanged.connect(self._open)
         split.addWidget(self.listw)
         right = QWidget()

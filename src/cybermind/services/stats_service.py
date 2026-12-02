@@ -5,7 +5,7 @@ import datetime as dt
 from collections import Counter
 from dataclasses import dataclass, field
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from cybermind.core.catalog import DOMAINS
@@ -78,7 +78,7 @@ class StatsService:
             o.weak_domains = [d for d in ranked if o.per_domain[d]["rate"] < 0.7][:3]
             o.strong_domains = [d for d in reversed(ranked) if o.per_domain[d]["rate"] >= 0.7][:3]
 
-            day_set = set(s.scalars(select(distinct(Attempt.day))))
+            day_set = set(s.scalars(select(Attempt.day).distinct()))
             o.streak = streak(day_set, now.date())
 
             schedules = s.scalars(select(ReviewSchedule).options(selectinload(ReviewSchedule.question))).all()

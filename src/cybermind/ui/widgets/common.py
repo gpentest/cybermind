@@ -37,11 +37,20 @@ def code_block(text: str) -> QLabel:
     return lab
 
 
+def round_pen(color, width: float) -> QPen:
+    pen = QPen(color, width)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    return pen
+
+
 def clear_layout(layout) -> None:
     while layout.count():
         item = layout.takeAt(0)
         if item.widget():
-            item.widget().deleteLater()
+            w = item.widget()
+            w.hide()  # masqué tout de suite : deleteLater n'agit qu'au prochain tour de boucle
+            w.setParent(None)
+            w.deleteLater()
         elif item.layout():
             clear_layout(item.layout())
 
@@ -115,12 +124,12 @@ class ProgressRing(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(8, 8, self.width() - 16, self.height() - 16)
-        p.setPen(QPen(QColor(P.border), 10, cap=Qt.PenCapStyle.RoundCap))
+        p.setPen(round_pen(QColor(P.border), 10))
         p.drawArc(r, 0, 360 * 16)
         grad = QLinearGradient(r.topLeft(), r.bottomRight())
         grad.setColorAt(0, QColor(P.accent))
         grad.setColorAt(1, QColor(P.violet))
-        p.setPen(QPen(QBrush(grad), 10, cap=Qt.PenCapStyle.RoundCap))
+        p.setPen(round_pen(QBrush(grad), 10))
         span = int(-360 * 16 * min(1.0, self.value / self.maximum))
         p.drawArc(r, 90 * 16, span)
         p.setPen(QColor(P.text))

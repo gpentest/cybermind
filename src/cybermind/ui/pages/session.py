@@ -69,6 +69,7 @@ class SessionPage(Page):
             head.addWidget(pill(q.subcategory.name))
         head.addStretch(1)
         self.clock_label = label("", "Muted", wrap=False)
+        self.clock_label.setMinimumWidth(70)
         head.addWidget(self.clock_label)
         self.content_lay.addLayout(head)
         self.content_lay.addWidget(label(

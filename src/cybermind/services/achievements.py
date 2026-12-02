@@ -42,7 +42,7 @@ def check_achievements(s: Session, user_id: int, now: dt.datetime) -> list[str]:
 
     total = s.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == user_id)) or 0
     grant("first_answer", total >= 1)
-    days = set(s.scalars(select(distinct(Attempt.day)).where(Attempt.user_id == user_id)))
+    days = set(s.scalars(select(Attempt.day).where(Attempt.user_id == user_id).distinct()))
     st = streak(days, now.date())
     grant("streak_3", st >= 3)
     grant("streak_7", st >= 7)
